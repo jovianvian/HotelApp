@@ -23,7 +23,7 @@
 
         <div class="p-6">
             <!-- Users Tab -->
-            <div x-show="activeTab === 'users'" class="card shadow-none border">
+            <div x-show="activeTab === 'users'" class="card shadow-none border border-stroke dark:border-strokedark bg-transparent p-0 overflow-hidden mb-0">
                 <div class="overflow-x-auto">
                     <table class="table w-full">
                         <thead>
@@ -40,7 +40,7 @@
                             <tr>
                                 <td class="text-center">{{ $user->nama_lengkap }}</td>
                                 <td class="text-center">{{ $user->username }}</td>
-                                <td class="text-center">{{ $user->role->nama_role ?? '-' }}</td>
+                                <td class="text-center">{{ $user->role->nama_level ?? '-' }}</td>
                                 <td class="text-center">{{ $user->deleted_at->format('d M Y H:i') }}</td>
                                 <td class="text-center">
                                     <div class="flex justify-center gap-2">
@@ -64,7 +64,7 @@
             </div>
 
             <!-- Kamar Tab -->
-            <div x-show="activeTab === 'kamar'" style="display: none;" class="card shadow-none border">
+            <div x-show="activeTab === 'kamar'" style="display: none;" class="card shadow-none border border-stroke dark:border-strokedark bg-transparent p-0 overflow-hidden mb-0">
                 <div class="overflow-x-auto">
                     <table class="table w-full">
                         <thead>
@@ -105,7 +105,7 @@
             </div>
 
             <!-- Reservasi Tab -->
-            <div x-show="activeTab === 'reservasi'" style="display: none;" class="card shadow-none border">
+            <div x-show="activeTab === 'reservasi'" style="display: none;" class="card shadow-none border border-stroke dark:border-strokedark bg-transparent p-0 overflow-hidden mb-0">
                 <div class="overflow-x-auto">
                     <table class="table w-full">
                         <thead>

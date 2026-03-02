@@ -16,13 +16,20 @@ class HousekeepingController extends Controller
         $kamar = Kamar::findOrFail($id);
         
         $request->validate([
-            'status_kebersihan' => 'required|in:BERSIH,KOTOR,PERBAIKAN'
+            'status_hk' => 'required|in:DIRTY,CLEANING,CLEAN,INSPECTED'
         ]);
 
-        $kamar->update([
-            'status_kebersihan' => $request->status_kebersihan
-        ]);
+        $statusHk = $request->status_hk;
+        $updateData = ['status_hk' => $statusHk];
 
-        return back()->with('success', 'Status kebersihan kamar ' . $kamar->nomor_kamar . ' berhasil diperbarui.');
+        // Track who cleaned it if it's set to clean or inspected
+        if (in_array($statusHk, ['CLEAN', 'INSPECTED'])) {
+            $updateData['terakhir_dibersihkan'] = now();
+            $updateData['dibersihkan_oleh'] = \Illuminate\Support\Facades\Auth::id();
+        }
+
+        $kamar->update($updateData);
+
+        return redirect()->back()->with('success', 'Status kebersihan kamar berhasil diperbarui.');
     }
 }

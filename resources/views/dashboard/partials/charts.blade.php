@@ -1,7 +1,5 @@
-<div class="grid grid-cols-12 gap-4 md:gap-6 2xl:gap-8">
-    <!-- BARIS 2: ANALITIK HARIAN (1 Chart dengan Tab) -->
-    <div class="col-span-12 card" x-data="{ dailyTab: 'sales', dailyType: 'area' }">
-        <div class="card-header">
+    <div class="card" x-data="{ dailyTab: 'sales', dailyType: 'area' }">
+        <div class="card-header border-b border-gray-100 dark:border-strokedark pb-4 mb-4">
             <h4 class="text-lg font-semibold text-black dark:text-white">Analitik Harian (Hari Ini)</h4>
             
             <div class="flex items-center gap-2">
@@ -20,9 +18,8 @@
         </div>
     </div>
 
-    <!-- BARIS 3: ANALITIK BULANAN (1 Chart dengan Tab) -->
-    <div class="col-span-12 card" x-data="{ monthlyTab: 'sales', monthlyType: 'bar' }">
-        <div class="card-header">
+    <div class="card" x-data="{ monthlyTab: 'sales', monthlyType: 'bar' }">
+        <div class="card-header border-b border-gray-100 dark:border-strokedark pb-4 mb-4">
             <h4 class="text-lg font-semibold text-black dark:text-white">Analitik Bulanan</h4>
             
             <div class="flex items-center gap-2">
@@ -40,7 +37,6 @@
             <div x-show="monthlyTab === 'last_month'" class="h-full w-full" style="display: none;"><div id="monthlyRevenueLastChart" class="h-full"></div></div>
         </div>
     </div>
-</div>
 
 <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
 <script>

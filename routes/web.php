@@ -44,6 +44,7 @@ Route::post('/register', [AuthController::class, 'registerPost']);
 // Registration Verification
 Route::get('/verification/notice', [AuthController::class, 'showVerificationNotice'])->name('verification.notice');
 Route::post('/verification/verify', [AuthController::class, 'verifyRegistrationOtp'])->name('verification.verify_otp');
+Route::get('/verification/verify-email/{token}', [AuthController::class, 'verifyEmailLink'])->name('verification.verify_email');
 Route::post('/verification/resend', [AuthController::class, 'resendVerificationOtp'])->name('verification.resend');
 
 // Password Reset
@@ -53,6 +54,9 @@ Route::get('/reset-password/{token}', [AuthController::class, 'showResetPassword
 Route::post('/reset-password', [AuthController::class, 'resetPasswordHandler'])->name('password.update');
 Route::get('/password/otp', [AuthController::class, 'showOtpForm'])->name('password.otp');
 Route::post('/password/otp', [AuthController::class, 'verifyOtp'])->name('password.verify_otp');
+
+    // Public Room Catalog (Guest View)
+    Route::resource('kamar', PublicKamarController::class)->only(['index', 'show']);
 
 // --- PROTECTED ROUTES ---
 Route::middleware(['auth'])->group(function () {
@@ -69,8 +73,6 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('/reservasi/{reservasi}/status', [ReservasiController::class, 'updateStatus'])->name('reservasi.status.update');
     Route::resource('reservasi', ReservasiController::class);
 
-    // Public Room Catalog (Guest View)
-    Route::resource('kamar', PublicKamarController::class)->only(['index', 'show']);
 
     // Payment & Verification Routes
     Route::post('/reservasi/{reservasi}/upload-bukti', [ReservasiController::class, 'uploadBuktiBayar'])->name('reservasi.upload_bukti');
@@ -96,7 +98,7 @@ Route::middleware(['auth'])->group(function () {
     // --- ROLE BASED ACCESS CONTROL ---
 
     // 1. Operational Management (Admin & Resepsionis)
-    Route::middleware(['role:Super Admin,Admin,Resepsionis'])->group(function () {
+    Route::middleware(['role:Super Admin,Admin,Resepsionis,Owner,Manager'])->group(function () {
         Route::get('/admin/reservasi-approval', function() {
             return redirect()->route('reservasi.index', ['status' => 'PENDING']);
         })->name('admin.reservasi.approval');
@@ -106,6 +108,16 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('admin/kamar', AdminKamarController::class, ['as' => 'admin']);
         Route::resource('admin/tipe-kamar', TipeKamarController::class, ['as' => 'admin']);
         Route::resource('admin/fasilitas', FasilitasController::class, ['as' => 'admin']);
+        
+        // Guest Folio Routes
+        Route::post('admin/reservasi/{reservasi}/guest-folio', [\App\Http\Controllers\Admin\GuestFolioController::class, 'store'])->name('admin.guest-folio.store');
+        Route::delete('admin/guest-folio/{guestFolio}', [\App\Http\Controllers\Admin\GuestFolioController::class, 'destroy'])->name('admin.guest-folio.destroy');
+
+        // Manager Override Route
+        Route::post('admin/reservasi/{reservasi}/override/force-cancel', [\App\Http\Controllers\Admin\OverrideController::class, 'forceCancel'])->name('admin.override.forceCancel');
+        
+        // Refund Workflow Route
+        Route::patch('admin/reservasi/{reservasi}/refund/update', [\App\Http\Controllers\Admin\OverrideController::class, 'updateRefundStatus'])->name('admin.refund.update');
     });
 
     // Invoices (Accessible by All Authenticated Users with Policy Checks)
@@ -129,8 +141,8 @@ Route::middleware(['auth'])->group(function () {
         // Access Control (Super Admin Only)
         Route::middleware(['role:Super Admin'])->group(function () {
             Route::resource('admin/access-control', AccessControlController::class, ['as' => 'admin']);
-            Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('admin.activity_logs.index');
             
+
             // Trash & History System
             Route::get('/trash', [HistoryController::class, 'trash'])->name('admin.trash');
             Route::get('/restore/{type}/{id}', [HistoryController::class, 'restore'])->name('admin.restore');
@@ -138,17 +150,27 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/revert/{id}', [HistoryController::class, 'revertEdit'])->name('admin.revert');
             Route::get('/history/{type}/{id}', [HistoryController::class, 'showHistory'])->name('admin.history');
 
-            // Financial Reports (Super Admin Full Access)
+            // App Settings (Super Admin Only)
+            Route::get('/settings', [SettingsController::class, 'index'])->name('admin.settings.index');
+            Route::put('/settings', [SettingsController::class, 'update'])->name('admin.settings.update');
+        });
+
+        // Shared High-Level Access (Super Admin, Owner, Manager, Keuangan)
+        Route::middleware(['role:Super Admin,Owner,Manager,Keuangan'])->group(function () {
+            // Financial Reports
             Route::prefix('admin/laporan')->name('admin.laporan.')->group(function () {
                 Route::get('/', [LaporanController::class, 'index'])->name('index');
                 Route::get('/jurnal', [LaporanController::class, 'jurnal'])->name('jurnal');
                 Route::get('/buku-besar', [LaporanController::class, 'bukuBesar'])->name('buku_besar');
                 Route::get('/laba-rugi', [LaporanController::class, 'labaRugi'])->name('laba_rugi');
+                Route::post('/tutup-buku', [LaporanController::class, 'closePeriod'])->name('tutup_buku');
+                Route::post('/buka-buku/{id}', [LaporanController::class, 'openPeriod'])->name('buka_buku');
             });
+        });
 
-            // App Settings (Super Admin Only)
-            Route::get('/settings', [SettingsController::class, 'index'])->name('admin.settings.index');
-            Route::put('/settings', [SettingsController::class, 'update'])->name('admin.settings.update');
+        // Activity Logs (Available for monitoring by high-level roles)
+        Route::middleware(['role:Super Admin,Owner,Admin,Admin Operasional'])->group(function () {
+            Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('admin.activity_logs.index');
         });
     });
 });

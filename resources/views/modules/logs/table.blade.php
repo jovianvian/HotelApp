@@ -26,12 +26,19 @@
                     @php
                         $badgeClass = 'badge-secondary';
                         $action = strtoupper($log->action_type);
-                        if($action == 'LOGIN') $badgeClass = 'badge-success';
-                        elseif($action == 'LOGOUT') $badgeClass = 'badge-warning';
-                        elseif($action == 'CREATE') $badgeClass = 'badge-primary';
-                        elseif($action == 'DELETE' || $action == 'FORCE_DELETE') $badgeClass = 'badge-danger';
-                        elseif($action == 'UPDATE') $badgeClass = 'badge-warning';
-                        elseif($action == 'RESTORE') $badgeClass = 'badge-info';
+                        if ($action == 'LOGIN') {
+                            $badgeClass = 'badge-success';
+                        } else if ($action == 'LOGOUT') {
+                            $badgeClass = 'badge-warning';
+                        } else if ($action == 'CREATE') {
+                            $badgeClass = 'badge-primary';
+                        } else if ($action == 'DELETE' || $action == 'FORCE_DELETE') {
+                            $badgeClass = 'badge-danger';
+                        } else if ($action == 'UPDATE') {
+                            $badgeClass = 'badge-warning';
+                        } else if ($action == 'RESTORE') {
+                            $badgeClass = 'badge-info';
+                        }
                     @endphp
                     <span class="badge {{ $badgeClass }}">
                         {{ $action }}

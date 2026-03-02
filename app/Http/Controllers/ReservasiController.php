@@ -81,10 +81,14 @@ class ReservasiController extends Controller
                 ->with('user')->latest()->get();
         }
 
-        $availableKamars = Kamar::where('status', 'TERSEDIA')
+        $availableKamars = Kamar::where('status_ketersediaan', 'AVAILABLE')
             ->with('tipeKamar')->get();
 
         $allKamars = Kamar::with('tipeKamar')->get();
+
+        if ($request->ajax()) {
+            return view('modules.reservasi.table', compact('reservasis', 'availableKamars', 'allKamars', 'deletedReservasis', 'historyReservasis'))->render();
+        }
 
         return view('modules.reservasi.index', compact(
             'reservasis',
@@ -103,6 +107,11 @@ class ReservasiController extends Controller
     $request->validate([
         'bukti_bayar' => 'required|image|mimes:jpeg,png,jpg,webp|max:5120',
     ]);
+
+    // Check if there is already a payment that is not rejected
+    if ($reservasi->pembayaran()->whereIn('status', ['MENUNGGU_VERIFIKASI', 'LUNAS'])->exists()) {
+        return back()->with('error', 'Bukti bayar sudah diupload dan sedang diproses. Harap tunggu verifikasi.');
+    }
 
     $path = $request->file('bukti_bayar')->store('bukti_bayar', 'public');
 
@@ -186,44 +195,67 @@ class ReservasiController extends Controller
      * ====================================================== */
     public function store(Request $request)
     {
+        $user = Auth::user();
+        if (!$user->can('reservation.create') && !$user->hasRole('Tamu')) {
+            abort(403, 'Akses ditolak. Anda tidak memiliki izin untuk membuat reservasi.');
+        }
+
         $validated = $request->validate([
             'tanggal_checkin' => 'required|date|after_or_equal:today',
             'tanggal_checkout' => 'required|date|after:tanggal_checkin',
             'kamar_id' => 'required|exists:kamar,id',
         ]);
 
-        $kamar = Kamar::with('tipeKamar')->findOrFail($validated['kamar_id']);
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($validated) {
+            // Reservation Lock Logic: Check for overlapping bookings inside transaction
+            $overlapping = Reservasi::whereHas('reservasiKamars', function ($q) use ($validated) {
+                $q->where('kamar_id', $validated['kamar_id']);
+            })
+            ->whereNotIn('status_reservasi', ['DIBATALKAN', 'TIDAK_HADIR'])
+            ->where(function ($query) use ($validated) {
+                $query->where('tanggal_checkin', '<', $validated['tanggal_checkout'])
+                      ->where('tanggal_checkout', '>', $validated['tanggal_checkin']);
+            })
+            ->lockForUpdate() // concurrency guard active
+            ->exists();
 
-        $days = max(1, Carbon::parse($validated['tanggal_checkin'])
-            ->diffInDays(Carbon::parse($validated['tanggal_checkout'])));
+            if ($overlapping) {
+                return back()->with('error', 'Kamar sudah dipesan pada tanggal tersebut. Silakan pilih tanggal atau kamar lain.')->withInput();
+            }
 
-        $totalHarga = $kamar->tipeKamar->harga_dasar * $days;
+            $kamar = Kamar::with('tipeKamar')->findOrFail($validated['kamar_id']);
 
-        $reservasi = Reservasi::create([
-            'user_id' => Auth::id(),
-            'kode_booking' => 'BK-' . strtoupper(Str::random(8)),
-            'tanggal_checkin' => $validated['tanggal_checkin'],
-            'tanggal_checkout' => $validated['tanggal_checkout'],
-            'status_reservasi' => 'MENUNGGU_PEMBAYARAN',
-            'total_harga' => $totalHarga,
-            'status_bayar' => 'BELUM_BAYAR'
-        ]);
+            $days = max(1, Carbon::parse($validated['tanggal_checkin'])
+                ->diffInDays(Carbon::parse($validated['tanggal_checkout'])));
 
-        $reservasi->reservasiKamars()->create([
-            'kamar_id' => $kamar->id,
-            'harga_per_malam' => $kamar->tipeKamar->harga_dasar,
-        ]);
+            $totalHarga = $kamar->tipeKamar->harga_dasar * $days;
 
-        Invoice::create([
-            'reservasi_id' => $reservasi->id,
-            'nomor_invoice' => 'INV-' . date('Ymd') . '-' . strtoupper(Str::random(4)),
-            'total_tagihan' => $totalHarga,
-            'status' => 'UNPAID',
-            'issued_at' => now(),
-        ]);
+            $reservasi = Reservasi::create([
+                'user_id' => Auth::id(),
+                'kode_booking' => 'BK-' . strtoupper(Str::random(8)),
+                'tanggal_checkin' => $validated['tanggal_checkin'],
+                'tanggal_checkout' => $validated['tanggal_checkout'],
+                'status_reservasi' => 'MENUNGGU_PEMBAYARAN',
+                'total_harga' => $totalHarga,
+                'status_bayar' => 'BELUM_BAYAR'
+            ]);
 
-        return redirect()->route('reservasi.index')
-            ->with('success', 'Reservasi berhasil dibuat. Silakan lakukan pembayaran.');
+            $reservasi->reservasiKamars()->create([
+                'kamar_id' => $kamar->id,
+                'harga_per_malam' => $kamar->tipeKamar->harga_dasar,
+            ]);
+
+            Invoice::create([
+                'reservasi_id' => $reservasi->id,
+                'nomor_invoice' => 'INV-' . date('Ymd') . '-' . strtoupper(Str::random(4)),
+                'total_tagihan' => $totalHarga,
+                'status' => 'UNPAID',
+                'issued_at' => now(),
+            ]);
+
+            return redirect()->route('reservasi.index')
+                ->with('success', 'Reservasi berhasil dibuat. Silakan lakukan pembayaran.');
+        });
     }
 
     /* ======================================================
@@ -248,7 +280,15 @@ class ReservasiController extends Controller
             $reservasi->update(['status_reservasi' => 'CHECKIN']);
 
             foreach ($reservasi->reservasiKamars as $rk) {
-                $rk->kamar->update(['status' => 'DITEMPATI']);
+                // Front Office Validation Mutlak: Kamar harus AVAILABLE dan CLEAN/INSPECTED
+                $kamar = $rk->kamar;
+                if ($kamar->status_ketersediaan !== 'AVAILABLE') {
+                    return back()->with('error', 'Kamar '.$kamar->nomor_kamar.' tidak tersedia untuk check-in.');
+                }
+                if (!in_array($kamar->status_hk, ['CLEAN', 'INSPECTED'])) {
+                    return back()->with('error', 'Kamar '.$kamar->nomor_kamar.' belum bersih ('.$kamar->status_hk.'). Hubungi Housekeeping.');
+                }
+                $kamar->update(['status_ketersediaan' => 'OCCUPIED']);
             }
 
             return back()->with('success', 'Check-in berhasil.');
@@ -263,8 +303,8 @@ class ReservasiController extends Controller
 
             foreach ($reservasi->reservasiKamars as $rk) {
                 $rk->kamar->update([
-                    'status' => 'TERSEDIA',
-                    'status_kebersihan' => 'KOTOR'
+                    'status_ketersediaan' => 'AVAILABLE',
+                    'status_hk' => 'DIRTY'
                 ]);
             }
 
@@ -279,6 +319,9 @@ class ReservasiController extends Controller
                 }
                 if ($reservasi->status_reservasi !== 'MENUNGGU_PEMBAYARAN' && $reservasi->status_reservasi !== 'PENDING') {
                     return back()->with('error', 'Reservasi yang sudah diproses tidak dapat dibatalkan.');
+                }
+                if (!in_array($reservasi->status_bayar, ['BELUM_BAYAR', 'DITOLAK'])) {
+                    return back()->with('error', 'Tidak dapat membatalkan: Anda sudah mengunggah bukti pembayaran. Silakan hubungi Resepsionis.');
                 }
             } else {
                 // Staff needs permission to cancel

@@ -16,7 +16,16 @@ class UserController extends Controller
     public function index(Request $request)
     {
         $q = $request->q;
+        $currentUser = Auth::user();
         $query = User::with('role')->latest();
+
+        // Security: Filter list based on who is viewing
+        if ($currentUser->role->nama_level !== 'Super Admin') {
+            // Others see everyone except Super Admin
+            $query->whereHas('role', function($q) {
+                $q->where('nama_level', '!=', 'Super Admin');
+            });
+        }
 
         if ($q) {
             $query->where(function($query) use ($q) {
@@ -41,6 +50,8 @@ class UserController extends Controller
 
     public function store(Request $request)
     {
+        if (!Auth::user()->can('user.create')) abort(403, 'Akses ditolak.');
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'username' => 'required|string|max:255|unique:users',
@@ -49,6 +60,14 @@ class UserController extends Controller
             'role_id' => 'required|exists:roles,id',
             'foto_profil' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ]);
+
+        // Security Check: Can current user create a user with this role?
+        $targetRole = Role::find($validated['role_id']);
+        if (Auth::user()->role->nama_level !== 'Super Admin') {
+            if ($targetRole->nama_level === 'Super Admin') {
+                abort(403, 'Anda tidak diperbolehkan membuat user dengan role ini.');
+            }
+        }
 
         $fotoPath = null;
         if ($request->hasFile('foto_profil')) {
@@ -69,6 +88,8 @@ class UserController extends Controller
 
     public function update(Request $request, User $user)
     {
+        if (!Auth::user()->can('user.edit')) abort(403, 'Akses ditolak.');
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'username' => 'required|string|max:255|unique:users,username,' . $user->id,
@@ -76,6 +97,43 @@ class UserController extends Controller
             'role_id' => 'required|exists:roles,id',
             'foto_profil' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ]);
+
+        $currentUser = Auth::user();
+
+        // FRONT OFFICE SECURITY CHECK: FO can only create/edit/delete "Tamu"
+        if ($currentUser) {
+            // Check for edit/delete
+            if (isset($user)) {
+                if ($currentUser->hasRole('Front Office') && $user->role->nama_level !== 'Tamu') {
+                    abort(403, 'Anda hanya diizinkan mengelola data Tamu.');
+                }
+            }
+            
+            // Check for store/update role_id
+            if ($request->has('role_id')) {
+                $requestedRole = Role::find($request->role_id);
+                if ($currentUser->hasRole('Front Office') && $requestedRole && $requestedRole->nama_level !== 'Tamu') {
+                    abort(403, 'Anda hanya diizinkan membuat akun dengan role Tamu.');
+                }
+            }
+        }
+
+        // Security Check: Can current user manage this user?
+        if (!$currentUser->canManage($user)) {
+            abort(403, 'Anda tidak memiliki akses untuk mengelola user ini.');
+        }
+
+        // Security Check: Can current user assign this new role?
+        $targetRole = Role::find($validated['role_id']);
+        if (!$currentUser->hasRole('Super Admin')) {
+            if ($currentUser->hasRole('Front Office')) {
+                if ($targetRole->nama_level !== 'Tamu') {
+                    abort(403, 'Anda hanya diperbolehkan mengubah role menjadi Tamu.');
+                }
+            } elseif (in_array($targetRole->nama_level, ['Super Admin', 'Owner'])) {
+                abort(403, 'Anda tidak diperbolehkan memberikan role ini.');
+            }
+        }
 
         $updateData = [
             'nama_lengkap' => $validated['name'],
@@ -98,10 +156,16 @@ class UserController extends Controller
 
     public function destroy(User $user)
     {
+        if (!Auth::user()->can('user.delete')) abort(403, 'Akses ditolak.');
         // Soft Delete
         // Note: deleted_by column might not exist or handled by observer if we want to track who deleted.
         // But User model might not have deleted_by column unless added.
         // Assuming we rely on AuditLog for "who deleted".
+        // Security Check: Can current user delete this user?
+        if (!Auth::user()->canManage($user)) {
+            abort(403, 'Anda tidak memiliki akses untuk menghapus user ini.');
+        }
+
         $user->delete();
 
         return redirect()->route('users.index')->with('success', 'User berhasil dihapus.');
@@ -109,6 +173,12 @@ class UserController extends Controller
 
     public function resetPassword(Request $request, User $user)
     {
+        if (!Auth::user()->can('user.edit')) abort(403, 'Akses ditolak.');
+        // Security Check: Can current user reset this user's password?
+        if (!Auth::user()->canManage($user)) {
+            abort(403, 'Anda tidak memiliki akses untuk mereset password user ini.');
+        }
+
         $user->update([
             'password' => Hash::make('password123'), // Default password
         ]);

@@ -34,6 +34,8 @@ class FasilitasController extends Controller
 
     public function store(Request $request)
     {
+        if (!Auth::user()->can('facility.create')) abort(403, 'Akses ditolak.');
+
         $validated = $request->validate([
             'nama_fasilitas' => 'required|string|max:255',
             'deskripsi' => 'nullable|string',
@@ -46,6 +48,8 @@ class FasilitasController extends Controller
 
     public function update(Request $request, Fasilitas $fasilitas)
     {
+        if (!Auth::user()->can('facility.edit')) abort(403, 'Akses ditolak.');
+
         $validated = $request->validate([
             'nama_fasilitas' => 'required|string|max:255',
             'deskripsi' => 'nullable|string',
@@ -58,6 +62,7 @@ class FasilitasController extends Controller
 
     public function destroy(Fasilitas $fasilitas)
     {
+        if (!Auth::user()->can('facility.delete')) abort(403, 'Akses ditolak.');
         $fasilitas->delete();
 
         return redirect()->route('admin.fasilitas.index')->with('success', 'Fasilitas berhasil dihapus.');

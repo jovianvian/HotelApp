@@ -21,7 +21,7 @@
                             {{ __('Reservasi') }}
                         </x-nav-link>
 
-                        @if(Auth::user()->hasRole('Super Admin') || Auth::user()->hasRole('Admin') || Auth::user()->hasRole('Resepsionis'))
+                        @if(Auth::user()->hasRole('Super Admin') || Auth::user()->hasRole('Revenue Manager') || Auth::user()->hasRole('Front Office'))
                              <x-nav-link :href="route('admin.reservasi.approval')" :active="request()->routeIs('admin.reservasi.approval')">
                                 {{ __('Persetujuan') }}
                             </x-nav-link>
@@ -110,7 +110,7 @@
                     {{ __('Reservasi') }}
                 </x-responsive-nav-link>
 
-                @if(Auth::user()->hasRole('Super Admin') || Auth::user()->hasRole('Admin') || Auth::user()->hasRole('Resepsionis'))
+                @if(Auth::user()->hasRole('Super Admin') || Auth::user()->hasRole('Revenue Manager') || Auth::user()->hasRole('Front Office'))
                      <x-responsive-nav-link :href="route('admin.reservasi.approval')" :active="request()->routeIs('admin.reservasi.approval')">
                         {{ __('Persetujuan') }}
                     </x-responsive-nav-link>

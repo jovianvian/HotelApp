@@ -2,15 +2,19 @@
     <div x-data="{ 
         showCreateModal: {{ $errors->any() && !old('_method') ? 'true' : 'false' }}, 
         showEditModal: {{ $errors->any() && old('_method') === 'PUT' ? 'true' : 'false' }},
-        editData: { id: null, nomor_kamar: '', tipe_kamar_id: '', lantai: '', status: '' },
+        editData: { id: null, nomor_kamar: '', tipe_kamar_id: '', lantai: '', status_ketersediaan: '', status_hk: '' },
         showHistory: false,
         showTrash: false,
         search: '{{ request('q') }}',
-        statusFilter: '{{ request('status') }}',
+        statusketersediaanFilter: '{{ request('status_ketersediaan') }}',
+        statushkFilter: '{{ request('status_hk') }}',
         performSearch() {
             let params = new URLSearchParams(window.location.search);
             params.set('q', this.search);
-            params.set('status', this.statusFilter);
+            if (this.statusketersediaanFilter) params.set('status_ketersediaan', this.statusketersediaanFilter);
+            else params.delete('status_ketersediaan');
+            if (this.statushkFilter) params.set('status_hk', this.statushkFilter);
+            else params.delete('status_hk');
             params.delete('page');
             
             const url = `${window.location.pathname}?${params.toString()}`;
@@ -39,21 +43,33 @@
                 <div class="flex flex-col md:flex-row gap-4 w-full md:w-auto items-center">
                     <div class="relative w-full md:w-auto">
                         <input type="text" x-model="search" @input.debounce.500ms="performSearch()" 
-                            class="form-input py-2 pl-4 text-sm w-full md:w-64" 
+                            class="form-input !py-2 !pl-10 text-sm w-full md:w-64" 
                             placeholder="Cari kamar...">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3">
+                            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                        </span>
                     </div>
 
-                    <div class="w-full md:w-auto">
-                        <select x-model="statusFilter" @change="performSearch()" class="form-input py-2 pl-3 pr-8 text-sm w-full md:w-40 appearance-none">
+                    <div class="flex flex-col md:flex-row gap-2 w-full md:w-auto">
+                        <select x-model="statusketersediaanFilter" @change="search=''" class="form-input py-2 pl-3 pr-8 text-sm w-full md:w-32 appearance-none">
                             <option value="">Semua Status</option>
-                            <option value="TERSEDIA">Tersedia</option>
-                            <option value="DIBOOKING">Dibooking</option>
-                            <option value="DITEMPATI">Ditempati</option>
-                            <option value="PERAWATAN">Perawatan</option>
+                            <option value="AVAILABLE">Tersedia</option>
+                            <option value="OCCUPIED">Ditempati</option>
+                            <option value="OUT_OF_ORDER">Perbaikan</option>
+                        </select>
+                        <select x-model="statushkFilter" @change="search=''" class="form-input py-2 pl-3 pr-8 text-sm w-full md:w-32 appearance-none">
+                            <option value="">Semua HK</option>
+                            <option value="DIRTY">Kotor (Dirty)</option>
+                            <option value="CLEANING">Dibersihkan</option>
+                            <option value="CLEAN">Bersih (Clean)</option>
+                            <option value="INSPECTED">Inspected</option>
                         </select>
                     </div>
 
                     <div class="flex gap-2 w-full md:w-auto">
+                        @if(Auth::user()->hasRole('Super Admin'))
                         <button @click="showHistory = !showHistory; showTrash = false" class="btn-outline text-blue-600 border-blue-200 hover:bg-blue-50 text-sm py-2 flex-1 md:flex-none justify-center">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 mr-1">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -66,15 +82,18 @@
                             </svg>
                             Trash
                         </button>
+                        @endif
+                        @can('room.create')
                         <button @click="showCreateModal = true" class="btn-primary flex-1 md:flex-none justify-center">
                             Tambah Kamar
                         </button>
+                        @endcan
                     </div>
                 </div>
             </div>
 
             <div class="p-6">
-                <div class="card mb-0 shadow-sm border-gray-200" id="kamar-table-container">
+                <div class="card mb-0 p-0 border-stroke dark:border-strokedark shadow-none" id="kamar-table-container">
                     @include('modules.kamar.table')
                 </div>
             </div>
@@ -91,7 +110,7 @@
                 </h3>
             </div>
             <div class="p-6">
-                <div class="card shadow-none border mb-0">
+                <div class="card shadow-none border border-stroke dark:border-strokedark bg-transparent mb-0 p-0 overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="table w-full">
                             <thead>
@@ -141,7 +160,7 @@
                 </h3>
             </div>
             <div class="p-6">
-                <div class="card shadow-none border mb-0">
+                <div class="card shadow-none border border-stroke dark:border-strokedark bg-transparent mb-0 p-0 overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="table w-full">
                             <thead>
@@ -178,9 +197,9 @@
         </div>
 
         <!-- Create Modal -->
-        <div x-show="showCreateModal" class="fixed inset-0 z-999999 flex items-center justify-center bg-black/50 backdrop-blur-sm overflow-y-auto" style="display: none;">
+        <div x-show="showCreateModal" class="fixed inset-0 z-999999 flex items-center justify-center bg-black/50 backdrop-blur-sm overflow-y-auto" style="display: none;" x-transition>
             <div @click.outside="showCreateModal = false" class="w-full max-w-lg card p-0 mx-4">
-                <div class="card-header border-b border-[#E4E7EC] px-6 py-4 dark:border-strokedark">
+                <div class="card-header border-b border-stroke px-6 py-4 dark:border-strokedark flex justify-between items-center">
                     <h3 class="text-lg font-bold text-black dark:text-white">Tambah Kamar</h3>
                     <button @click="showCreateModal = false" class="text-body hover:text-primary dark:text-bodydark">
                         <svg class="fill-current" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -222,20 +241,37 @@
                             @error('lantai') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
                         </div>
 
-                        <div class="form-group">
-                            <label class="form-label">Status <span class="text-red-500">*</span></label>
-                            <div class="relative z-20">
-                                <select name="status" class="form-input appearance-none">
-                                    <option value="TERSEDIA" {{ old('status') == 'TERSEDIA' ? 'selected' : '' }}>TERSEDIA</option>
-                                    <option value="DIBOOKING" {{ old('status') == 'DIBOOKING' ? 'selected' : '' }}>DIBOOKING</option>
-                                    <option value="DITEMPATI" {{ old('status') == 'DITEMPATI' ? 'selected' : '' }}>DITEMPATI</option>
-                                    <option value="PERAWATAN" {{ old('status') == 'PERAWATAN' ? 'selected' : '' }}>PERAWATAN</option>
-                                </select>
-                                <span class="absolute top-1/2 right-4 z-30 -translate-y-1/2">
-                                    <svg class="fill-current" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5.29289 8.29289C5.68342 7.90237 6.31658 7.90237 6.70711 8.29289L12 13.5858L17.2929 8.29289C17.6834 7.90237 18.3166 7.90237 18.7071 8.29289C19.0976 8.68342 19.0976 9.31658 18.7071 9.70711L12.7071 15.7071C12.3166 16.0976 11.6834 16.0976 11.2929 15.7071L5.29289 9.70711C4.90237 9.31658 4.90237 8.68342 5.29289 8.29289Z" fill="currentColor"></path></svg>
-                                </span>
+                        <div class="form-group grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="form-label">Ketersediaan <span class="text-red-500">*</span></label>
+                                <div class="relative z-20">
+                                    <select name="status_ketersediaan" class="form-input appearance-none">
+                                        <option value="AVAILABLE" {{ old('status_ketersediaan') == 'AVAILABLE' ? 'selected' : '' }}>AVAILABLE</option>
+                                        <option value="OCCUPIED" {{ old('status_ketersediaan') == 'OCCUPIED' ? 'selected' : '' }}>OCCUPIED</option>
+                                        <option value="OUT_OF_ORDER" {{ old('status_ketersediaan') == 'OUT_OF_ORDER' ? 'selected' : '' }}>OUT_OF_ORDER</option>
+                                    </select>
+                                    <span class="absolute top-1/2 right-4 z-30 -translate-y-1/2">
+                                        <svg class="fill-current" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5.29289 8.29289C5.68342 7.90237 6.31658 7.90237 6.70711 8.29289L12 13.5858L17.2929 8.29289C17.6834 7.90237 18.3166 7.90237 18.7071 8.29289C19.0976 8.68342 19.0976 9.31658 18.7071 9.70711L12.7071 15.7071C12.3166 16.0976 11.6834 16.0976 11.2929 15.7071L5.29289 9.70711C4.90237 9.31658 4.90237 8.68342 5.29289 8.29289Z" fill="currentColor"></path></svg>
+                                    </span>
+                                </div>
+                                @error('status_ketersediaan') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
                             </div>
-                            @error('status') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
+                            
+                            <div>
+                                <label class="form-label">Kebersihan (HK) <span class="text-red-500">*</span></label>
+                                <div class="relative z-20">
+                                    <select name="status_hk" class="form-input appearance-none">
+                                        <option value="CLEAN" {{ old('status_hk') == 'CLEAN' ? 'selected' : '' }}>CLEAN (Bersih)</option>
+                                        <option value="DIRTY" {{ old('status_hk') == 'DIRTY' ? 'selected' : '' }}>DIRTY (Kotor)</option>
+                                        <option value="CLEANING" {{ old('status_hk') == 'CLEANING' ? 'selected' : '' }}>CLEANING</option>
+                                        <option value="INSPECTED" {{ old('status_hk') == 'INSPECTED' ? 'selected' : '' }}>INSPECTED</option>
+                                    </select>
+                                    <span class="absolute top-1/2 right-4 z-30 -translate-y-1/2">
+                                        <svg class="fill-current" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5.29289 8.29289C5.68342 7.90237 6.31658 7.90237 6.70711 8.29289L12 13.5858L17.2929 8.29289C17.6834 7.90237 18.3166 7.90237 18.7071 8.29289C19.0976 8.68342 19.0976 9.31658 18.7071 9.70711L12.7071 15.7071C12.3166 16.0976 11.6834 16.0976 11.2929 15.7071L5.29289 9.70711C4.90237 9.31658 4.90237 8.68342 5.29289 8.29289Z" fill="currentColor"></path></svg>
+                                    </span>
+                                </div>
+                                @error('status_hk') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
+                            </div>
                         </div>
 
                         <button class="btn-primary w-full justify-center">
@@ -247,9 +283,9 @@
         </div>
 
         <!-- Edit Modal -->
-        <div x-show="showEditModal" class="fixed inset-0 z-999999 flex items-center justify-center bg-black/50 backdrop-blur-sm overflow-y-auto" style="display: none;">
+        <div x-show="showEditModal" class="fixed inset-0 z-999999 flex items-center justify-center bg-black/50 backdrop-blur-sm overflow-y-auto" style="display: none;" x-transition>
             <div @click.outside="showEditModal = false" class="w-full max-w-lg card p-0 mx-4">
-                <div class="card-header border-b border-[#E4E7EC] px-6 py-4 dark:border-strokedark">
+                <div class="card-header border-b border-stroke px-6 py-4 dark:border-strokedark flex justify-between items-center">
                     <h3 class="text-lg font-bold text-black dark:text-white">Edit Kamar</h3>
                     <button @click="showEditModal = false" class="text-body hover:text-primary dark:text-bodydark">
                         <svg class="fill-current" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -292,20 +328,37 @@
                             @error('lantai') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
                         </div>
 
-                        <div class="form-group">
-                            <label class="form-label">Status <span class="text-red-500">*</span></label>
-                            <div class="relative z-20">
-                                <select name="status" x-model="editData.status" class="form-input appearance-none">
-                                    <option value="TERSEDIA">TERSEDIA</option>
-                                    <option value="DIBOOKING">DIBOOKING</option>
-                                    <option value="DITEMPATI">DITEMPATI</option>
-                                    <option value="PERAWATAN">PERAWATAN</option>
-                                </select>
-                                <span class="absolute top-1/2 right-4 z-30 -translate-y-1/2">
-                                    <svg class="fill-current" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5.29289 8.29289C5.68342 7.90237 6.31658 7.90237 6.70711 8.29289L12 13.5858L17.2929 8.29289C17.6834 7.90237 18.3166 7.90237 18.7071 8.29289C19.0976 8.68342 19.0976 9.31658 18.7071 9.70711L12.7071 15.7071C12.3166 16.0976 11.6834 16.0976 11.2929 15.7071L5.29289 9.70711C4.90237 9.31658 4.90237 8.68342 5.29289 8.29289Z" fill="currentColor"></path></svg>
-                                </span>
+                        <div class="form-group grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="form-label">Ketersediaan <span class="text-red-500">*</span></label>
+                                <div class="relative z-20">
+                                    <select name="status_ketersediaan" x-model="editData.status_ketersediaan" class="form-input appearance-none">
+                                        <option value="AVAILABLE">AVAILABLE</option>
+                                        <option value="OCCUPIED">OCCUPIED</option>
+                                        <option value="OUT_OF_ORDER">OUT_OF_ORDER</option>
+                                    </select>
+                                    <span class="absolute top-1/2 right-4 z-30 -translate-y-1/2">
+                                        <svg class="fill-current" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5.29289 8.29289C5.68342 7.90237 6.31658 7.90237 6.70711 8.29289L12 13.5858L17.2929 8.29289C17.6834 7.90237 18.3166 7.90237 18.7071 8.29289C19.0976 8.68342 19.0976 9.31658 18.7071 9.70711L12.7071 15.7071C12.3166 16.0976 11.6834 16.0976 11.2929 15.7071L5.29289 9.70711C4.90237 9.31658 4.90237 8.68342 5.29289 8.29289Z" fill="currentColor"></path></svg>
+                                    </span>
+                                </div>
+                                @error('status_ketersediaan') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
                             </div>
-                            @error('status') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
+                            
+                            <div>
+                                <label class="form-label">Kebersihan (HK) <span class="text-red-500">*</span></label>
+                                <div class="relative z-20">
+                                    <select name="status_hk" x-model="editData.status_hk" class="form-input appearance-none">
+                                        <option value="CLEAN">CLEAN (Bersih)</option>
+                                        <option value="DIRTY">DIRTY (Kotor)</option>
+                                        <option value="CLEANING">CLEANING</option>
+                                        <option value="INSPECTED">INSPECTED</option>
+                                    </select>
+                                    <span class="absolute top-1/2 right-4 z-30 -translate-y-1/2">
+                                        <svg class="fill-current" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5.29289 8.29289C5.68342 7.90237 6.31658 7.90237 6.70711 8.29289L12 13.5858L17.2929 8.29289C17.6834 7.90237 18.3166 7.90237 18.7071 8.29289C19.0976 8.68342 19.0976 9.31658 18.7071 9.70711L12.7071 15.7071C12.3166 16.0976 11.6834 16.0976 11.2929 15.7071L5.29289 9.70711C4.90237 9.31658 4.90237 8.68342 5.29289 8.29289Z" fill="currentColor"></path></svg>
+                                    </span>
+                                </div>
+                                @error('status_hk') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
+                            </div>
                         </div>
 
                         <button class="btn-primary w-full justify-center">

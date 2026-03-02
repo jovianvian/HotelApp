@@ -8,7 +8,9 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
                 </svg>
             </div>
-            <span class="text-2xl font-bold text-black dark:text-white">HotelApp</span>
+            <span class="text-2xl font-bold text-black dark:text-white">
+                {{ \App\Models\PengaturanAplikasi::where('kunci_pengaturan', 'nama_hotel')->value('nilai_pengaturan') ?? 'HotelApp' }}
+            </span>
         </a>
 
         <button class="block lg:hidden" @click="sidebarToggle = !sidebarToggle">
@@ -39,6 +41,7 @@
 
                 <!-- Inbox Item (Authenticated) -->
                 @auth
+                @unless(auth()->user()->hasRole(['Housekeeping', 'Tamu']))
                 <li>
                     <a href="{{ route('inbox.index') }}" class="group relative flex items-center gap-2.5 rounded-sm py-2 px-4 font-medium duration-300 ease-in-out hover:bg-gray dark:hover:bg-meta-4 {{ request()->routeIs('inbox.*') ? 'bg-primary/5 text-primary dark:bg-meta-4 dark:text-white' : 'text-body dark:text-bodydark1' }}">
                         <svg class="fill-current" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -53,11 +56,12 @@
                         @endif
                     </a>
                 </li>
+                @endunless
                 @endauth
 
                 <!-- Public Catalog (Accessible by All) -->
                 <li>
-                    <a href="{{ auth()->check() ? route('kamar.index') : route('login') }}" class="group relative flex items-center gap-2.5 rounded-sm py-2 px-4 font-medium duration-300 ease-in-out hover:bg-gray dark:hover:bg-meta-4 {{ request()->routeIs('kamar.*') ? 'bg-primary/5 text-primary dark:bg-meta-4 dark:text-white' : 'text-body dark:text-bodydark1' }}">
+                    <a href="{{ route('kamar.index') }}" class="group relative flex items-center gap-2.5 rounded-sm py-2 px-4 font-medium duration-300 ease-in-out hover:bg-gray dark:hover:bg-meta-4 {{ request()->routeIs('kamar.*') ? 'bg-primary/5 text-primary dark:bg-meta-4 dark:text-white' : 'text-body dark:text-bodydark1' }}">
                         <svg class="fill-current" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M4 4H10V10H4V4ZM14 4H20V10H14V4ZM4 14H10V20H4V14ZM14 14H20V20H14V14Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
@@ -83,8 +87,8 @@
                     </li>
                     @endif
 
-                    {{-- MANAJEMEN RESERVASI (Staff/Admin) --}}
-                    @can('reservation.view')
+                    {{-- MANAJEMEN RESERVASI (Staff/Admin - not Tamu, they have their own menu) --}}
+                    @if($user->can('reservation.view') && !$user->hasRole(['Tamu', 'Owner']))
                     <li>
                         <a href="{{ route('reservasi.index') }}" class="group relative flex items-center gap-2.5 rounded-sm py-2 px-4 font-medium duration-300 ease-in-out hover:bg-gray dark:hover:bg-meta-4 {{ request()->routeIs('reservasi.index') || request()->routeIs('reservasi.show') ? 'bg-primary/5 text-primary dark:bg-meta-4 dark:text-white' : 'text-body dark:text-bodydark1' }}">
                             <svg class="fill-current" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -96,10 +100,29 @@
                             Data Reservasi
                         </a>
                     </li>
+                    @endif
+
+                    @can('payment.verify')
+                    <li>
+                        <a href="{{ route('admin.pembayaran.verifikasi') }}" class="group relative flex items-center gap-2.5 rounded-sm py-2 px-4 font-medium duration-300 ease-in-out hover:bg-gray dark:hover:bg-meta-4 {{ request()->routeIs('admin.pembayaran.verifikasi') ? 'bg-primary/5 text-primary dark:bg-meta-4 dark:text-white' : 'text-body dark:text-bodydark1' }}">
+                            <svg class="fill-current" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10zm-1.177-7.86l7.07-7.071-1.414-1.414-5.656 5.657-2.829-2.829-1.414 1.414 4.243 4.242z" fill="currentColor"/>
+                            </svg>
+                            Verifikasi Pembayaran
+                            @php
+                                $pendingPaymentCount = App\Models\Pembayaran::where('status', 'MENUNGGU_VERIFIKASI')->count();
+                            @endphp
+                            @if($pendingPaymentCount > 0)
+                                <span class="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full ml-auto">
+                                    {{ $pendingPaymentCount }}
+                                </span>
+                            @endif
+                        </a>
+                    </li>
                     @endcan
 
-                    {{-- MANAJEMEN KAMAR (Admin/Resepsionis) --}}
-                    @can('room.view')
+                    {{-- MANAJEMEN KAMAR (Admin/Manager/Super Admin) --}}
+                    @if($user->hasRole(['Super Admin', 'Admin', 'Admin Operasional', 'Manager']))
                     <li x-data="{ open: {{ request()->routeIs('admin.kamar.*') || request()->routeIs('admin.tipe-kamar.*') || request()->routeIs('admin.fasilitas.*') ? 'true' : 'false' }} }">
                         <a href="#" @click.prevent="open = !open" class="group relative flex items-center gap-2.5 rounded-sm py-2 px-4 font-medium duration-300 ease-in-out hover:bg-gray dark:hover:bg-meta-4 {{ request()->routeIs('admin.kamar.*') || request()->routeIs('admin.tipe-kamar.*') ? 'bg-gray dark:bg-meta-4' : 'text-body dark:text-bodydark1' }}">
                             <svg class="fill-current" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -117,7 +140,7 @@
                                         Daftar Kamar
                                     </a>
                                 </li>
-                                @can('room.create') {{-- Only Admin can manage types --}}
+                                @if($user->can('room.create') || $user->hasRole(['Manager'])) {{-- Admin, Manager can see these --}}
                                 <li>
                                     <a href="{{ route('admin.tipe-kamar.index') }}" class="group relative flex items-center gap-2.5 rounded-md px-4 py-2 font-medium duration-300 ease-in-out {{ request()->routeIs('admin.tipe-kamar.*') ? 'bg-gray-100 text-primary dark:bg-meta-4 dark:text-white' : 'text-body hover:text-black dark:text-bodydark2 dark:hover:text-white' }}">
                                         Tipe Kamar
@@ -128,17 +151,17 @@
                                         Fasilitas
                                     </a>
                                 </li>
-                                @endcan
+                                @endif
                             </ul>
                         </div>
                     </li>
-                    @endcan
+                    @endif
 
-                    {{-- KEUANGAN (Admin/Finance/Manager/Owner) --}}
-                    @if($user->can('payment.view') || $user->can('report.view') || $user->hasRole('Keuangan') || $user->hasRole('Manager') || $user->hasRole('Owner'))
+                    {{-- KEUANGAN (Finance/Manager/Owner/SuperAdmin only) --}}
+                    @if($user->hasRole(['Keuangan', 'Manager', 'Owner', 'Super Admin', 'Revenue Manager']))
                         <h3 class="mb-4 ml-4 text-sm font-semibold text-bodydark2 mt-4">KEUANGAN</h3>
                         
-                        @if($user->can('payment.view') || $user->hasRole('Keuangan') || $user->hasRole('Manager'))
+                        @if($user->hasRole(['Keuangan', 'Manager', 'Super Admin', 'Revenue Manager', 'Owner']))
                         <li>
                             <a href="{{ route('admin.invoices.index') }}" class="group relative flex items-center gap-2.5 rounded-sm py-2 px-4 font-medium duration-300 ease-in-out hover:bg-gray dark:hover:bg-meta-4 {{ request()->routeIs('admin.invoices.*') ? 'bg-primary/5 text-primary dark:bg-meta-4 dark:text-white' : 'text-body dark:text-bodydark1' }}">
                                 <svg class="fill-current" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -153,7 +176,7 @@
                         </li>
                         @endif
 
-                        @if($user->can('report.view') || $user->hasRole('Keuangan') || $user->hasRole('Manager') || $user->hasRole('Owner'))
+                        @if($user->hasRole(['Keuangan', 'Manager', 'Owner', 'Super Admin', 'Revenue Manager']))
                         <li>
                             <a href="{{ route('admin.laporan.index') }}" class="group relative flex items-center gap-2.5 rounded-sm py-2 px-4 font-medium duration-300 ease-in-out hover:bg-gray dark:hover:bg-meta-4 {{ request()->routeIs('admin.laporan.*') ? 'bg-primary/5 text-primary dark:bg-meta-4 dark:text-white' : 'text-body dark:text-bodydark1' }}">
                                 <svg class="fill-current" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -166,11 +189,15 @@
                         @endif
                     @endif
 
-                    {{-- SYSTEM MENUS (Admin Only) --}}
-                    @if($user->can('user.view') || $user->can('role.view') || $user->can('system.log.view'))
-                        <h3 class="mb-4 ml-4 text-sm font-semibold text-bodydark2 mt-4">SYSTEM</h3>
+                    {{-- SYSTEM / USER MANAGEMENT (Super Admin & Admin only) --}}
+                    @if($user->hasRole(['Super Admin', 'Owner', 'Admin', 'Admin Operasional']))
+                        @php
+                            $isSystemAdmin = $user->hasRole(['Super Admin', 'Admin', 'Admin Operasional']);
+                            $systemTitle = 'SYSTEM';
+                        @endphp
+                        <h3 class="mb-4 ml-4 text-sm font-semibold text-bodydark2 mt-4">{{ $systemTitle }}</h3>
                         
-                        @can('user.view')
+                        @if($isSystemAdmin)
                         <li>
                             <a href="{{ route('users.index') }}" class="group relative flex items-center gap-2.5 rounded-sm py-2 px-4 font-medium duration-300 ease-in-out hover:bg-gray dark:hover:bg-meta-4 {{ request()->routeIs('users.*') ? 'bg-primary/5 text-primary dark:bg-meta-4 dark:text-white' : 'text-body dark:text-bodydark1' }}">
                                 <svg class="fill-current" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -179,9 +206,9 @@
                                 Manajemen User
                             </a>
                         </li>
-                        @endcan
+                        @endif
 
-                        @can('role.view')
+                        @if($user->hasRole(['Super Admin']))
                         <li>
                             <a href="{{ route('admin.access-control.index') }}" class="group relative flex items-center gap-2.5 rounded-sm py-2 px-4 font-medium duration-300 ease-in-out hover:bg-gray dark:hover:bg-meta-4 {{ request()->routeIs('admin.access-control.*') ? 'bg-primary/5 text-primary dark:bg-meta-4 dark:text-white' : 'text-body dark:text-bodydark1' }}">
                                 <svg class="fill-current" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -190,9 +217,9 @@
                                 Hak Akses
                             </a>
                         </li>
-                        @endcan
+                        @endif
 
-                        @can('system.log.view')
+                        @if($user->hasRole(['Super Admin', 'Owner', 'Admin', 'Admin Operasional']))
                         <li>
                             <a href="{{ route('admin.activity_logs.index') }}" class="group relative flex items-center gap-2.5 rounded-sm py-2 px-4 font-medium duration-300 ease-in-out hover:bg-gray dark:hover:bg-meta-4 {{ request()->routeIs('admin.activity_logs.*') ? 'bg-primary/5 text-primary dark:bg-meta-4 dark:text-white' : 'text-body dark:text-bodydark1' }}">
                                 <svg class="fill-current" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -201,18 +228,9 @@
                                 Activity Logs
                             </a>
                         </li>
-                        @endcan
+                        @endif
 
                         @if($user->hasRole('Super Admin'))
-                        <li>
-                            <a href="{{ route('admin.trash') }}" class="group relative flex items-center gap-2.5 rounded-sm py-2 px-4 font-medium duration-300 ease-in-out hover:bg-gray dark:hover:bg-meta-4 {{ request()->routeIs('admin.trash') ? 'bg-primary/5 text-primary dark:bg-meta-4 dark:text-white' : 'text-body dark:text-bodydark1' }}">
-                                <svg class="fill-current" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M3 6H5H21M19 6V20C19 21.1046 18.1046 22 17 22H7C5.89543 22 5 21.1046 5 20V6M8 6V4C8 2.89543 8.89543 2 10 2H14C15.1046 2 16 2.89543 16 4V6M10 11V17M14 11V17M15 6V4C15 2.89543 14.1046 2 13 2H11C9.89543 2 9 2.89543 9 4V6H15Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                </svg>
-                                Trash / Sampah
-                            </a>
-                        </li>
-
                         <li>
                             <a href="{{ route('admin.settings.index') }}" class="group relative flex items-center gap-2.5 rounded-sm py-2 px-4 font-medium duration-300 ease-in-out hover:bg-gray dark:hover:bg-meta-4 {{ request()->routeIs('admin.settings.*') ? 'bg-primary/5 text-primary dark:bg-meta-4 dark:text-white' : 'text-body dark:text-bodydark1' }}">
                                 <svg class="fill-current" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -223,6 +241,7 @@
                             </a>
                         </li>
                         @endif
+                    @endif {{-- End @if($user->can('user.view') ...) --}}
 
                     <!-- Profile Link -->
                     <li>

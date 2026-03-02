@@ -74,4 +74,28 @@ class User extends Authenticatable
 
         return $this->role->permissions()->where('nama_permission', $permissionName)->exists();
     }
+
+    /**
+     * Determine if this user can manage another user.
+     */
+    public function canManage(User $target)
+    {
+        // Super Admin can manage anyone
+        if ($this->hasRole('Super Admin')) {
+            return true;
+        }
+
+        // Front Office can ONLY manage Tamu (Guests)
+        if ($this->hasRole('Front Office')) {
+            return $target->role && $target->role->nama_level === 'Tamu';
+        }
+
+        // Revenue Manager/Manager/Keuangan can manage anyone EXCEPT Super Admin and Owner
+        // unless they are Super Admin themselves (already handled above)
+        if ($this->hasRole(['Revenue Manager', 'Front Office', 'Manager', 'Keuangan'])) {
+            return $target->role && !in_array($target->role->nama_level, ['Super Admin', 'Owner']);
+        }
+
+        return false;
+    }
 }

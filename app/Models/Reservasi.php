@@ -14,18 +14,26 @@ class Reservasi extends Model
 
     protected $fillable = [
         'user_id',
+        'kamar_id', // Note: Left for backward compatibility, but actual relation uses reservasi_kamars
         'kode_booking',
         'tanggal_checkin',
         'tanggal_checkout',
+        'jumlah_tamu',
         'total_harga',
-        'status_bayar',
         'status_reservasi',
-        'deleted_by',
+        'status_bayar',
+        'catatan_tamu',
+        // Auto-cancel & Payment Extension Fields
+        'expires_at',
+        'payment_type',
+        'balance_due',
+        'refund_status'
     ];
 
     protected $casts = [
-        'tanggal_checkin' => 'date',
-        'tanggal_checkout' => 'date',
+        'tanggal_checkin' => 'datetime',
+        'tanggal_checkout' => 'datetime',
+        'expires_at' => 'datetime',
     ];
 
     public function user()
@@ -46,6 +54,16 @@ class Reservasi extends Model
     public function invoices()
     {
         return $this->hasMany(Invoice::class);
+    }
+    
+    public function guestFolios()
+    {
+        return $this->hasMany(GuestFolio::class);
+    }
+
+    public function overrideLogs()
+    {
+        return $this->hasMany(OverrideLog::class);
     }
 
     public function transaksiLayanan()

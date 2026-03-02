@@ -14,7 +14,7 @@ class KamarController extends Controller
     public function index(Request $request)
     {
         // Hanya tampilkan kamar yang tersedia
-        $query = Kamar::where('status', 'TERSEDIA')->with(['tipeKamar.fasilitas']);
+        $query = Kamar::where('status_ketersediaan', 'AVAILABLE')->with(['tipeKamar.fasilitas']);
 
         // Filter berdasarkan Tipe Kamar
         if ($request->filled('tipe')) {
@@ -66,8 +66,8 @@ class KamarController extends Controller
     public function show(Kamar $kamar)
     {
         // Pastikan kamar tersedia atau user adalah admin
-        if ($kamar->status !== 'TERSEDIA' && !auth()->user()->hasRole('Super Admin') && !auth()->user()->hasRole('Admin')) {
-            abort(404);
+        if ($kamar->status_ketersediaan !== 'AVAILABLE' && !auth()->user()->hasRole('Super Admin') && !auth()->user()->hasRole('Admin')) {
+            abort(404, 'Kamar tidak tersedia atau sedang dalam perawatan.');
         }
 
         $kamar->load(['tipeKamar.fasilitas']);

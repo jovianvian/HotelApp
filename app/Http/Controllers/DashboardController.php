@@ -26,18 +26,22 @@ class DashboardController extends Controller
 
         // 2. Operational Data (Aggregated based on permissions)
         
-        // Resepsionis & Manager Stats (Tamu Check-in/Check-out Hari Ini, Kamar Tersedia/Terisi)
-        if ($user->can('reservation.checkin') || $user->hasRole('Resepsionis') || $user->hasRole('Manager')) {
-            $data['checkInTodayCount'] = Reservasi::whereDate('tanggal_checkin', now())
+        // Actionable cards (e.g. Needs check-in / check-out)
+        if ($user->can('reservation.checkin') || $user->hasRole('Front Office') || $user->hasRole('Manager')) {
+            $data['pending_checkins'] = Reservasi::whereDate('tanggal_checkin', now())
                 ->where('status_reservasi', 'DISETUJUI')
                 ->count();
             
+            $data['checkInTodayCount'] = Reservasi::whereDate('tanggal_checkin', now())
+                ->where('status_reservasi', 'DISETUJUI')
+                ->count();
+
             $data['checkOutTodayCount'] = Reservasi::whereDate('tanggal_checkout', now())
                 ->where('status_reservasi', 'CHECKIN')
                 ->count();
 
-            $data['availableRoomsCount'] = Kamar::where('status', 'TERSEDIA')->count();
-            $data['occupiedRoomsCount'] = Kamar::where('status', 'DITEMPATI')->count();
+            $data['availableRoomsCount'] = Kamar::where('status_ketersediaan', 'AVAILABLE')->count();
+            $data['occupiedRoomsCount'] = Kamar::where('status_ketersediaan', 'OCCUPIED')->count();
             $data['pendingReservationsCount'] = Reservasi::where('status_reservasi', 'PENDING')->count();
 
             $data['arrivals'] = Reservasi::with(['user', 'reservasiKamars.kamar.tipeKamar'])
@@ -49,17 +53,23 @@ class DashboardController extends Controller
 
         // Housekeeping Stats
         if ($user->can('room.update_status') || $user->hasRole('Housekeeping')) {
-             $data['dirtyRoomsCount'] = Kamar::where('status_kebersihan', 'KOTOR')->count();
-             $data['cleaningInProgressCount'] = Kamar::where('status_kebersihan', 'DIBERSIHKAN')->count();
-             $data['readyRoomsCount'] = Kamar::where('status_kebersihan', 'BERSIH')->where('status', 'TERSEDIA')->count();
+             $data['dirtyRoomsCount'] = Kamar::where('status_hk', 'DIRTY')->count();
+             $data['cleaningInProgressCount'] = Kamar::where('status_hk', 'CLEANING')->count();
+             $data['readyRoomsCount'] = Kamar::whereIn('status_hk', ['CLEAN', 'INSPECTED'])->where('status_ketersediaan', 'AVAILABLE')->count();
              
              $data['checkoutTodayCount'] = Reservasi::where('status_reservasi', 'CHECKIN')
                 ->whereDate('tanggal_checkout', now())
                 ->count();
-             $data['rooms'] = Kamar::with('tipeKamar')
+             $roomsQuery = Kamar::with('tipeKamar')
                 ->orderBy('lantai')
-                ->orderBy('nomor_kamar')
-                ->get();
+                ->orderBy('nomor_kamar');
+                
+             // Jika login sebagai Housekeeping, hanya tampilkan kamar yang kotor, dibersihkan, atau bersih tapi belum di-inspeksi
+             if ($user->hasRole('Housekeeping') && !$user->hasRole(['Manager', 'Super Admin', 'Admin'])) {
+                 $roomsQuery->whereIn('status_hk', ['DIRTY', 'CLEANING', 'CLEAN']);
+             }
+             
+             $data['rooms'] = $roomsQuery->get();
         }
 
         // Finance Stats
@@ -105,19 +115,42 @@ class DashboardController extends Controller
             $data['income7DaysLabels'] = $last7Days->map(fn($date) => date('d M', strtotime($date)))->toArray();
         }
 
-        // Manager & Owner Stats (High Level)
-        if ($user->can('report.view') || $user->hasRole('Manager') || $user->hasRole('Owner')) {
+        // Manager & Owner Stats (High Level - PMS Industry Standard)
+        if ($user->can('report.view') || $user->hasRole(['Manager', 'Owner', 'Admin', 'Admin Operasional', 'Super Admin'])) {
             $data['totalReservasi'] = Reservasi::count();
-            $data['kamarTersedia'] = Kamar::where('status', 'TERSEDIA')->count();
-            $data['totalPendapatan'] = Reservasi::where('status_bayar', 'LUNAS')->sum('total_harga');
+            $data['kamarTersedia'] = Kamar::where('status_ketersediaan', 'AVAILABLE')->count();
+            
+            $revenueThisMonth = Reservasi::whereMonth('created_at', now()->month)
+                ->whereYear('created_at', now()->year)
+                ->where('status_bayar', 'LUNAS')
+                ->sum('total_harga');
+                
+            $data['totalPendapatan'] = $revenueThisMonth;
             $data['totalUser'] = User::count();
             
+            // Calculate Room Nights Sold This Month
+            $reservationsThisMonth = Reservasi::whereMonth('tanggal_checkin', now()->month)
+                ->whereYear('tanggal_checkin', now()->year)
+                ->whereIn('status_reservasi', ['CHECKIN', 'DISETUJUI', 'CHECKOUT'])
+                ->get();
+                
+            $roomNightsSoldThisMonth = 0;
+            foreach ($reservationsThisMonth as $res) {
+                $days = $res->tanggal_checkin->diffInDays($res->tanggal_checkout);
+                $roomNightsSoldThisMonth += ($days > 0 ? $days : 1);
+            }
+            
             $totalKamar = Kamar::count();
-            $occupiedKamar = Kamar::where('status', 'DITEMPATI')->count();
+            $totalAvailableRoomNightsThisMonth = $totalKamar * now()->daysInMonth;
+            
+            $data['adr'] = $roomNightsSoldThisMonth > 0 ? ($revenueThisMonth / $roomNightsSoldThisMonth) : 0;
+            $data['revpar'] = $totalAvailableRoomNightsThisMonth > 0 ? ($revenueThisMonth / $totalAvailableRoomNightsThisMonth) : 0;
+            $data['monthlyOccupancyRate'] = $totalAvailableRoomNightsThisMonth > 0 ? round(($roomNightsSoldThisMonth / $totalAvailableRoomNightsThisMonth) * 100, 1) : 0;
+
+            $occupiedKamar = Kamar::where('status_ketersediaan', 'OCCUPIED')->count();
             $data['occupancyRate'] = $totalKamar > 0 ? round(($occupiedKamar / $totalKamar) * 100, 1) : 0;
 
             // Growth compared to last month
-            $revenueThisMonth = Reservasi::whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)->where('status_bayar', 'LUNAS')->sum('total_harga');
             $revenueLastMonth = Reservasi::whereMonth('created_at', now()->subMonth()->month)->whereYear('created_at', now()->subMonth()->year)->where('status_bayar', 'LUNAS')->sum('total_harga');
             $data['revenueGrowth'] = $revenueLastMonth > 0 ? round((($revenueThisMonth - $revenueLastMonth) / $revenueLastMonth) * 100, 1) : 100;
 
@@ -192,9 +225,9 @@ class DashboardController extends Controller
         
         // Operational Stats (Global)
         if ($user->can('room.view') || $user->can('reservation.view')) {
-             $data['opKamarTersedia'] = Kamar::where('status', 'TERSEDIA')->count();
-             $data['opKamarTerisi'] = Kamar::where('status', 'DITEMPATI')->count();
-             $data['opMaintenance'] = Kamar::where('status', 'PERAWATAN')->count();
+             $data['opKamarTersedia'] = Kamar::where('status_ketersediaan', 'AVAILABLE')->count();
+             $data['opKamarTerisi'] = Kamar::where('status_ketersediaan', 'OCCUPIED')->count();
+             $data['opMaintenance'] = Kamar::where('status_ketersediaan', 'MAINT')->count();
              
              $today = now()->startOfDay();
              $data['opCheckInToday'] = Reservasi::whereDate('tanggal_checkin', $today)

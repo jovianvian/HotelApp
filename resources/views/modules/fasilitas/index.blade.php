@@ -33,11 +33,17 @@
                 <div class="flex flex-col md:flex-row gap-4 w-full md:w-auto items-center">
                     <div class="relative w-full md:w-auto">
                         <input type="text" x-model="search" @input.debounce.500ms="performSearch()" 
-                            class="form-input py-2 pl-4 text-sm w-full md:w-64" 
+                            class="form-input !py-2 !pl-10 text-sm w-full md:w-64" 
                             placeholder="Cari fasilitas...">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3">
+                            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                        </span>
                     </div>
 
                     <div class="flex gap-2 w-full md:w-auto">
+                        @if(Auth::user()->hasRole('Super Admin'))
                         <button @click="showHistory = !showHistory; showTrash = false" class="btn-outline text-blue-600 border-blue-200 hover:bg-blue-50 text-sm py-2 flex-1 md:flex-none justify-center">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 mr-1">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -50,23 +56,26 @@
                             </svg>
                             Trash
                         </button>
+                        @endif
+                        @can('facility.create')
                         <button @click="showCreateModal = true" class="btn-primary flex-1 md:flex-none justify-center">
                             Tambah Fasilitas
                         </button>
+                        @endcan
                     </div>
                 </div>
             </div>
 
             <!-- Main Table -->
             <div class="p-6">
-                <div class="card mb-0 shadow-sm border-gray-200" id="fasilitas-table-container">
+                <div class="card mb-0 p-0 border-stroke dark:border-strokedark shadow-none" id="fasilitas-table-container">
                     @include('modules.fasilitas.table')
                 </div>
             </div>
 
             <!-- History Section -->
-            <div x-show="showHistory" x-transition class="p-6 border-t border-gray-100 bg-gray-50">
-                <h3 class="font-bold text-lg mb-4 text-gray-700">Riwayat Perubahan</h3>
+            <div x-show="showHistory" x-transition class="p-6 border-t border-stroke dark:border-strokedark bg-gray-50 dark:bg-meta-4">
+                <h3 class="font-bold text-lg mb-4 text-black dark:text-white">Riwayat Perubahan</h3>
                 <div class="overflow-x-auto">
                     <table class="table w-full">
                         <thead>
@@ -104,8 +113,8 @@
             </div>
 
             <!-- Trash Section -->
-            <div x-show="showTrash" x-transition class="p-6 border-t border-gray-100 bg-red-50">
-                <h3 class="font-bold text-lg mb-4 text-red-700">Sampah (Deleted Items)</h3>
+            <div x-show="showTrash" x-transition class="p-6 border-t border-stroke dark:border-strokedark bg-red-50 dark:bg-red-900/10">
+                <h3 class="font-bold text-lg mb-4 text-red-700 dark:text-red-400">Sampah (Deleted Items)</h3>
                 <div class="overflow-x-auto">
                     <table class="table w-full">
                         <thead>
@@ -135,11 +144,11 @@
         </div>
 
         <!-- Create Modal -->
-        <div x-show="showCreateModal" class="fixed inset-0 z-999999 flex items-center justify-center bg-black/50 backdrop-blur-sm overflow-y-auto" style="display: none;">
+        <div x-show="showCreateModal" class="fixed inset-0 z-999999 flex items-center justify-center bg-black/50 backdrop-blur-sm overflow-y-auto" style="display: none;" x-transition>
             <div @click.outside="showCreateModal = false" class="w-full max-w-lg card p-0 mx-4">
-                <div class="card-header border-b border-[#E4E7EC] px-6 py-4">
-                    <h3 class="text-lg text-black">Tambah Fasilitas</h3>
-                    <button @click="showCreateModal = false" class="text-body hover:text-primary">
+                <div class="card-header border-b border-stroke px-6 py-4 dark:border-strokedark flex justify-between items-center">
+                    <h3 class="text-lg font-bold text-black dark:text-white">Tambah Fasilitas</h3>
+                    <button @click="showCreateModal = false" class="text-body hover:text-primary dark:text-bodydark">
                         <svg class="fill-current" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path fill-rule="evenodd" clip-rule="evenodd" d="M10.7071 10L15.3536 5.35355C15.5488 5.15829 15.5488 4.84171 15.3536 4.64645C15.1583 4.45118 14.8417 4.45118 14.6464 4.64645L10 9.29289L5.35355 4.64645C5.15829 4.45118 4.84171 4.45118 4.64645 4.64645C4.45118 4.84171 4.45118 5.15829 4.64645 5.35355L9.29289 10L4.64645 14.6464C4.45118 14.8417 4.45118 15.1583 4.64645 15.3536C4.84171 15.5488 5.15829 15.5488 5.35355 15.3536L10 10.7071L14.6464 15.3536C14.8417 15.5488 15.1583 15.5488 15.3536 15.3536C15.5488 15.1583 15.5488 14.8417 15.3536 14.6464L10.7071 10Z" fill=""/>
                         </svg>
@@ -163,11 +172,11 @@
         </div>
 
         <!-- Edit Modal -->
-        <div x-show="showEditModal" class="fixed inset-0 z-999999 flex items-center justify-center bg-black/50 backdrop-blur-sm overflow-y-auto" style="display: none;">
+        <div x-show="showEditModal" class="fixed inset-0 z-999999 flex items-center justify-center bg-black/50 backdrop-blur-sm overflow-y-auto" style="display: none;" x-transition>
             <div @click.outside="showEditModal = false" class="w-full max-w-lg card p-0 mx-4">
-                <div class="card-header border-b border-[#E4E7EC] px-6 py-4">
-                    <h3 class="text-lg text-black">Edit Fasilitas</h3>
-                    <button @click="showEditModal = false" class="text-body hover:text-primary">
+                <div class="card-header border-b border-stroke px-6 py-4 dark:border-strokedark flex justify-between items-center">
+                    <h3 class="text-lg font-bold text-black dark:text-white">Edit Fasilitas</h3>
+                    <button @click="showEditModal = false" class="text-body hover:text-primary dark:text-bodydark">
                         <svg class="fill-current" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path fill-rule="evenodd" clip-rule="evenodd" d="M10.7071 10L15.3536 5.35355C15.5488 5.15829 15.5488 4.84171 15.3536 4.64645C15.1583 4.45118 14.8417 4.45118 14.6464 4.64645L10 9.29289L5.35355 4.64645C5.15829 4.45118 4.84171 4.45118 4.64645 4.64645C4.45118 4.84171 4.45118 5.15829 4.64645 5.35355L9.29289 10L4.64645 14.6464C4.45118 14.8417 4.45118 15.1583 4.64645 15.3536C4.84171 15.5488 5.15829 15.5488 5.35355 15.3536L10 10.7071L14.6464 15.3536C14.8417 15.5488 15.1583 15.5488 15.3536 15.3536C15.5488 15.1583 15.5488 14.8417 15.3536 14.6464L10.7071 10Z" fill=""/>
                         </svg>

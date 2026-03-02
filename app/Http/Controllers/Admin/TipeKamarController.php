@@ -37,6 +37,8 @@ class TipeKamarController extends Controller
 
     public function store(Request $request)
     {
+        if (!Auth::user()->can('room_type.create')) abort(403, 'Akses ditolak.');
+
         $validated = $request->validate([
             'nama_tipe' => 'required|string|max:255',
             'kapasitas' => 'required|integer|min:1',
@@ -52,17 +54,20 @@ class TipeKamarController extends Controller
             $validated['foto'] = $path;
         }
 
+        // Extract fasilitas before create (not a DB column)
+        $fasilitasIds = $validated['fasilitas'] ?? [];
+        unset($validated['fasilitas']);
+
         $tipeKamar = TipeKamar::create($validated);
-        
-        if ($request->has('fasilitas')) {
-            $tipeKamar->fasilitas()->sync($request->fasilitas);
-        }
+        $tipeKamar->fasilitas()->sync($fasilitasIds);
 
         return redirect()->route('admin.tipe-kamar.index')->with('success', 'Tipe Kamar berhasil ditambahkan.');
     }
 
     public function update(Request $request, TipeKamar $tipeKamar)
     {
+        if (!Auth::user()->can('room_type.edit')) abort(403, 'Akses ditolak.');
+
         $validated = $request->validate([
             'nama_tipe' => 'required|string|max:255',
             'kapasitas' => 'required|integer|min:1',
@@ -82,17 +87,19 @@ class TipeKamarController extends Controller
             $validated['foto'] = $path;
         }
 
+        // Extract fasilitas before update (not a DB column)
+        $fasilitasIds = $validated['fasilitas'] ?? [];
+        unset($validated['fasilitas']);
+
         $tipeKamar->update($validated);
-        
-        if ($request->has('fasilitas')) {
-            $tipeKamar->fasilitas()->sync($request->fasilitas);
-        }
+        $tipeKamar->fasilitas()->sync($fasilitasIds);
 
         return redirect()->route('admin.tipe-kamar.index')->with('success', 'Tipe Kamar berhasil diperbarui.');
     }
 
     public function destroy(TipeKamar $tipeKamar)
     {
+        if (!Auth::user()->can('room_type.delete')) abort(403, 'Akses ditolak.');
         // Note: For soft deletes we usually keep the file. 
         // If force delete, then delete the file.
         

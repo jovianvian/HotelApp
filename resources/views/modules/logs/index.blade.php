@@ -53,7 +53,7 @@
                             </svg>
                         </span>
                         <input type="text" x-model="search" @input.debounce.500ms="performSearch()"
-                            class="form-input pl-10" 
+                            class="form-input !pl-10 w-full" 
                             placeholder="{{ $isSuperAdmin ? 'Cari nama, IP, aktivitas...' : 'Cari aktivitas Anda...' }}">
                     </div>
                 </div>

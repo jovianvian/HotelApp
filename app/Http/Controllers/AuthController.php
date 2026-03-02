@@ -23,25 +23,32 @@ class AuthController extends Controller
         return view('login');
     }
 
-        // ------------------- REGISTRATION VERIFICATION -------------------
-    public function showVerificationNotice()
+    // ------------------- REGISTRATION VERIFICATION -------------------
+    public function showVerificationNotice(Request $request)
     {
-        return view('auth.verify-registration');
+        $userId = $request->session()->get('verify_user_id');
+        if (!$userId) return redirect()->route('login');
+
+        $user = User::find($userId);
+        if (!$user) return redirect()->route('login');
+
+        $method = $request->session()->get('verification_method', 'email');
+        return view('auth.verify-registration', compact('user', 'method'));
     }
 
     public function verifyRegistrationOtp(Request $request)
     {
         $request->validate(['otp' => 'required|numeric']);
 
-        $user = Auth::user();
+        $userId = $request->session()->get('verify_user_id');
+        if (!$userId) return redirect()->route('login')->with('error', 'Sesi verifikasi tidak valid.');
+
+        $user = User::find($userId);
+        if (!$user) return redirect()->route('login');
         
-        // Find record based on what user has
+        // Find record
         $record = null;
-        if ($user->email) {
-            $record = DB::table('password_reset_tokens')->where('email', $user->email)->where('token', $request->otp)->first();
-        }
-        
-        if (!$record && $user->no_hp) {
+        if ($user->no_hp) {
             $record = DB::table('password_reset_tokens')->where('no_hp', $user->no_hp)->where('token', $request->otp)->first();
         }
 
@@ -52,48 +59,67 @@ class AuthController extends Controller
         }
 
         // Mark as verified
-        $user->email_verified_at = now();
         $user->no_hp_verified_at = now();
         $user->save();
 
         // Cleanup
-        if ($user->email) {
-            DB::table('password_reset_tokens')->where('email', $user->email)->delete();
-        }
-        if ($user->no_hp) {
-            DB::table('password_reset_tokens')->where('no_hp', $user->no_hp)->delete();
+        DB::table('password_reset_tokens')->where('no_hp', $user->no_hp)->delete();
+        $request->session()->forget(['verify_user_id', 'verification_method']);
+
+        return redirect()->route('login')->with('success', 'Akun WhatsApp Anda berhasil diverifikasi. Silakan login.');
+    }
+
+    public function verifyEmailLink(Request $request, $token)
+    {
+        $record = DB::table('password_reset_tokens')->where('token', $token)->whereNotNull('email')->first();
+        if (!$record) return redirect()->route('login')->with('error', 'Tautan verifikasi tidak valid atau sudah digunakan.');
+        
+        if (Carbon::parse($record->created_at)->addMinutes(15)->isPast()) {
+            return redirect()->route('login')->with('error', 'Tautan verifikasi sudah kadaluwarsa.');
         }
 
-        return redirect()->intended('dashboard')->with('success', 'Akun berhasil diverifikasi.');
+        $user = User::where('email', $record->email)->first();
+        if ($user) {
+            $user->email_verified_at = now();
+            $user->save();
+            DB::table('password_reset_tokens')->where('email', $user->email)->delete();
+            return redirect()->route('login')->with('success', 'Email berhasil diverifikasi! Silakan login sekarang.');
+        }
+
+        return redirect()->route('login')->with('error', 'Akun tidak ditemukan.');
     }
 
     public function resendVerificationOtp(Request $request)
     {
-        $user = Auth::user();
-        $otp = rand(100000, 999999);
-        $method = $request->input('method', 'email'); 
+        $userId = $request->session()->get('verify_user_id');
+        if (!$userId) return redirect()->route('login');
 
-        // If method matches what we have
+        $user = User::find($userId);
+        if (!$user) return redirect()->route('login');
+
+        $method = $request->session()->get('verification_method', 'email'); 
+
         if ($method === 'email' && $user->email) {
+            $token = Str::random(60);
             DB::table('password_reset_tokens')->updateOrInsert(
                 ['email' => $user->email],
-                ['token' => $otp, 'created_at' => now(), 'no_hp' => null]
+                ['token' => $token, 'created_at' => now(), 'no_hp' => null]
             );
-            // Send Email
-            $sentTo = 'Email';
+            $link = route('verification.verify_email', ['token' => $token]);
+            try { Mail::to($user->email)->send(new \App\Mail\VerificationEmailLinkMail($link)); } catch (\Exception $e) {}
+            return back()->with('success', "Tautan verifikasi baru telah dikirim ke Email.");
         } elseif ($method === 'whatsapp' && $user->no_hp) {
+            $otp = random_int(100000, 999999);
              DB::table('password_reset_tokens')->updateOrInsert(
                 ['no_hp' => $user->no_hp],
                 ['token' => $otp, 'created_at' => now(), 'email' => null]
             );
              $message = "Halo {$user->nama_lengkap}, Kode verifikasi ulang Anda adalah: *{$otp}*.";
              FonnteHelper::sendWhatsApp($user->no_hp, $message);
-             $sentTo = 'WhatsApp';
-        } else {
-            return back()->with('error', 'Metode verifikasi tidak valid untuk data Anda.');
+             return back()->with('success', "Kode OTP WA baru telah dikirim.");
         }
 
-        return back()->with('success', "Kode OTP baru dikirim ke $sentTo.");
+        return back()->with('error', 'Gagal mengirim ulang verifikasi.');
     }
 
     public function login(Request $request)
@@ -114,6 +140,13 @@ class AuthController extends Controller
         $remember = $request->has('remember');
 
         if (Auth::attempt($credentials, $remember)) {
+            $user = Auth::user();
+
+            if (is_null($user->email_verified_at) && is_null($user->no_hp_verified_at)) {
+                Auth::logout();
+                return back()->with('error', 'Akun Anda belum diverifikasi. Silakan cek Email/WhatsApp Anda.')->withInput($request->only('login'));
+            }
+
             $request->session()->regenerate();
             
             // Log Activity
@@ -205,29 +238,31 @@ class AuthController extends Controller
             'status_aktif' => 'AKTIF', // Can be 'NONAKTIF' until verified if desired
         ]);
 
-        Auth::login($user);
+        // Do NOT log the user in
+        // Store session for verification page
+        $request->session()->put('verify_user_id', $user->id);
+        $request->session()->put('verification_method', $method);
 
-        // Send Verification OTP
-        $otp = random_int(100000, 999999);
-
-        // Save OTP
+        // Send Verification OTP / Link
         if ($method === 'email') {
+            $token = Str::random(60);
             DB::table('password_reset_tokens')->updateOrInsert(
                 ['email' => $user->email],
-                ['token' => $otp, 'created_at' => now(), 'no_hp' => null]
+                ['token' => $token, 'created_at' => now(), 'no_hp' => null]
             );
             
-            // Send Real Email
+            // Send Real Email with Link
+            $link = route('verification.verify_email', ['token' => $token]);
             try {
-                \Log::info("Attempting to send email to: " . $user->email);
-                Mail::to($user->email)->send(new VerificationMail($otp));
+                \Log::info("Attempting to send email link to: " . $user->email);
+                Mail::to($user->email)->send(new \App\Mail\VerificationEmailLinkMail($link));
                 \Log::info("Email sent successfully.");
             } catch (\Exception $e) {
-                // Log error if mail fails, but don't stop the flow
                 \Log::error('Mail Error: ' . $e->getMessage());
             }
 
         } else {
+            $otp = random_int(100000, 999999);
             DB::table('password_reset_tokens')->updateOrInsert(
                 ['no_hp' => $user->no_hp],
                 ['token' => $otp, 'created_at' => now(), 'email' => null]
@@ -236,18 +271,16 @@ class AuthController extends Controller
             // Send WhatsApp
             $message = "Halo {$user->nama_lengkap}, Kode verifikasi pendaftaran Anda adalah: *{$otp}*.";
             \Log::info("Attempting to send WhatsApp to: " . $user->no_hp);
-            $response = FonnteHelper::sendWhatsApp($user->no_hp, $message);
-            \Log::info("Fonnte Response: " . json_encode($response));
+            FonnteHelper::sendWhatsApp($user->no_hp, $message);
         }
 
         // Log Activity
-        \App\Models\EditHistory::create([
+        \App\Models\AuditLog::create([
             'table_name' => 'users',
-            'row_id' => $user->id,
-            'action_type' => 'create',
-            'perubahan' => 'User registered (Self)',
-            'new_values' => $user->toArray(),
-            'edited_by' => $user->id,
+            'record_id' => $user->id,
+            'action_type' => 'CREATE',
+            'new_data' => $user->toArray(),
+            'user_id' => $user->id,
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
         ]);
@@ -308,12 +341,18 @@ class AuthController extends Controller
                 'created_at' => now()
             ]);
 
-            // Send Email logic (Simplified for demo, usually via Mailable)
-            // Mail::to($request->email)->send(...);
+            // Real Email Send
+            $link = route('password.reset', ['token' => $token]) . '?email=' . urlencode($user->email);
+            try {
+                \Log::info("Attempting to send reset password link to: " . $user->email);
+                Mail::to($user->email)->send(new \App\Mail\ResetPasswordEmailMail($link));
+                \Log::info("Password reset email sent successfully.");
+            } catch (\Exception $e) {
+                \Log::error('Mail Error (Reset Password): ' . $e->getMessage());
+                return back()->with('error', 'Gagal mengirim email reset: ' . $e->getMessage());
+            }
             
-            // For now, simulate success or redirect to reset with token for dev
-            return redirect()->route('password.reset', ['token' => $token])
-                   ->with('success', 'Link reset password telah dikirim ke email. (Simulasi: Langsung redirect)');
+            return back()->with('success', 'Tautan pemulihan kata sandi telah dikirim ke Email Anda. Silakan cek kotak masuk atau folder spam untuk melanjutkan.');
         }
     }
 

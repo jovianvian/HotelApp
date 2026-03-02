@@ -48,11 +48,17 @@
                 <td class="text-center">
                     @php
                         $statusClass = 'badge-secondary';
-                        if($reservasi->status_reservasi == 'DISETUJUI') $statusClass = 'badge-success';
-                        elseif($reservasi->status_reservasi == 'PENDING') $statusClass = 'badge-warning';
-                        elseif($reservasi->status_reservasi == 'CHECKIN') $statusClass = 'badge-primary';
-                        elseif($reservasi->status_reservasi == 'CHECKOUT') $statusClass = 'bg-gray-500 text-white';
-                        elseif($reservasi->status_reservasi == 'DIBATALKAN') $statusClass = 'badge-danger';
+                        if ($reservasi->status_reservasi == 'DISETUJUI') {
+                            $statusClass = 'badge-success';
+                        } else if ($reservasi->status_reservasi == 'PENDING') {
+                            $statusClass = 'badge-warning';
+                        } else if ($reservasi->status_reservasi == 'CHECKIN') {
+                            $statusClass = 'badge-primary';
+                        } else if ($reservasi->status_reservasi == 'CHECKOUT') {
+                            $statusClass = 'bg-gray-500 text-white';
+                        } else if ($reservasi->status_reservasi == 'DIBATALKAN') {
+                            $statusClass = 'badge-danger';
+                        }
                     @endphp
                     <span class="badge {{ $statusClass }}">
                         {{ $reservasi->status_reservasi }}
@@ -96,11 +102,11 @@
                         @endif
 
                         <!-- History (Admin Only) -->
-                        @can('system.log.view')
+                        @if(Auth::user()->hasRole('Super Admin'))
                         <button @click="iframeUrl = '{{ route('admin.history', ['type' => 'reservasi', 'id' => $reservasi->id]) }}?modal=1'; iframeTitle = 'Riwayat Reservasi'; showIframeModal = true" class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors" title="Riwayat">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                         </button>
-                        @endcan
+                        @endif
                         
                         <!-- Invoice (If exists or Paid) -->
                         @can('payment.view')

@@ -98,4 +98,53 @@ class LaporanController extends Controller
 
         return view('modules.laporan.laba_rugi', compact('revenues', 'expenses', 'totalRevenue', 'totalExpense', 'netIncome', 'startDate', 'endDate'));
     }
+
+    /**
+     * Financial Period Close (Tutup Buku)
+     */
+    public function closePeriod(Request $request)
+    {
+        $request->validate([
+            'month' => 'required|integer|min:1|max:12',
+            'year' => 'required|integer'
+        ]);
+
+        if (!auth()->user()->hasRole(['Keuangan', 'Super Admin'])) {
+             abort(403, 'Hanya bagian Keuangan yang bisa melakukan Tutup Buku.');
+        }
+
+        $period = \App\Models\FinancialPeriod::firstOrCreate(
+            ['period_month' => $request->month, 'period_year' => $request->year]
+        );
+
+        if ($period->is_closed) {
+            return back()->with('error', 'Periode ' . $period->period_name . ' sudah ditutup sebelumnya.');
+        }
+
+        $period->update([
+            'is_closed' => true,
+            'closed_by' => auth()->id()
+        ]);
+
+        return back()->with('success', "Buku untuk bulan {$period->period_name} berhasil ditutup. Segala transaksi pada bulan ini kini bersifat Read-Only.");
+    }
+
+    /**
+     * Financial Period Open (Buka Buku) - SUPER ADMIN ONLY
+     */
+    public function openPeriod(Request $request, $id)
+    {
+        if (!auth()->user()->hasRole('Super Admin')) {
+             abort(403, 'Akses ditolak. Hanya Super Admin yang bisa Membuka Buku yang sudah terkunci.');
+        }
+
+        $period = \App\Models\FinancialPeriod::findOrFail($id);
+        
+        $period->update([
+            'is_closed' => false,
+            'closed_by' => null
+        ]);
+
+        return back()->with('success', "OVERRIDE SUPER ADMIN: Buku laporan keuangan periode {$period->period_name} telah DIBUKA KEMBALI.");
+    }
 }

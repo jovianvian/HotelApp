@@ -37,7 +37,7 @@
                     </h2>
                     <div class="relative">
                         <input type="text" x-model="search" @input.debounce.500ms="performSearch()" 
-                            class="form-input py-2 pl-10 text-sm w-64" 
+                            class="form-input !py-2 !pl-10 text-sm w-64" 
                             placeholder="Cari user...">
                         <span class="absolute inset-y-0 left-0 flex items-center pl-3">
                             <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -47,6 +47,7 @@
                     </div>
                 </div>
                 <div class="flex gap-2">
+                    @if(Auth::user()->hasRole('Super Admin'))
                     <button @click="showHistory = !showHistory; showTrash = false" class="btn-outline text-blue-600 border-blue-200 hover:bg-blue-50 text-sm py-2">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 mr-1">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -59,14 +60,17 @@
                         </svg>
                         Trash
                     </button>
+                    @endif
+                    @can('user.create')
                     <button @click="showCreateModal = true" class="btn-primary flex-1 md:flex-none justify-center">
                         Tambah User
                     </button>
+                    @endcan
                 </div>
             </div>
 
             <div class="p-6">
-                <div class="card mb-0 shadow-sm border-gray-200" id="user-table-container">
+                <div class="card mb-0 p-0 border-stroke dark:border-strokedark shadow-none" id="user-table-container">
                     @include('modules.users.table')
                 </div>
             </div>
@@ -83,7 +87,7 @@
                 </h3>
             </div>
             <div class="p-6">
-                <div class="card shadow-none border mb-0">
+                <div class="card shadow-none border border-stroke dark:border-strokedark bg-transparent mb-0 p-0 overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="table w-full">
                             <thead>
@@ -133,7 +137,7 @@
                 </h3>
             </div>
             <div class="p-6">
-                <div class="card shadow-none border mb-0">
+                <div class="card shadow-none border border-stroke dark:border-strokedark bg-transparent mb-0 p-0 overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="table w-full">
                             <thead>
@@ -170,9 +174,9 @@
         </div>
 
         <!-- Create Modal -->
-        <div x-show="showCreateModal" class="fixed inset-0 z-999999 flex items-center justify-center bg-black/50 backdrop-blur-sm overflow-y-auto" style="display: none;">
+        <div x-show="showCreateModal" class="fixed inset-0 z-999999 flex items-center justify-center bg-black/50 backdrop-blur-sm overflow-y-auto" style="display: none;" x-transition>
             <div @click.outside="showCreateModal = false" class="w-full max-w-lg card p-0 mx-4">
-                <div class="card-header border-b border-[#E4E7EC] px-6 py-4 dark:border-strokedark">
+                <div class="card-header border-b border-stroke px-6 py-4 dark:border-strokedark flex justify-between items-center">
                     <h3 class="text-lg font-bold text-black dark:text-white">Tambah User</h3>
                     <button @click="showCreateModal = false" class="text-body hover:text-primary dark:text-bodydark">
                         <svg class="fill-current" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -246,9 +250,9 @@
         </div>
 
         <!-- Edit Modal -->
-        <div x-show="showEditModal" class="fixed inset-0 z-999999 flex items-center justify-center bg-black/50 backdrop-blur-sm overflow-y-auto" style="display: none;">
+        <div x-show="showEditModal" class="fixed inset-0 z-999999 flex items-center justify-center bg-black/50 backdrop-blur-sm overflow-y-auto" style="display: none;" x-transition>
             <div @click.outside="showEditModal = false" class="w-full max-w-lg card p-0 mx-4">
-                <div class="card-header border-b border-[#E4E7EC] px-6 py-4 dark:border-strokedark">
+                <div class="card-header border-b border-stroke px-6 py-4 dark:border-strokedark flex justify-between items-center">
                     <h3 class="text-lg font-bold text-black dark:text-white">Edit User</h3>
                     <button @click="showEditModal = false" class="text-body hover:text-primary dark:text-bodydark">
                         <svg class="fill-current" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">

@@ -23,41 +23,42 @@ class DatabaseSeeder extends Seeder
         // 1. Roles & Assign Permissions
         $roles = [
             'Super Admin' => [
-                'deskripsi' => 'Akses penuh ke seluruh sistem',
-                'permissions' => ['*'] // Wildcard for all
-            ],
-            'Admin' => [
-                'deskripsi' => 'Manajemen operasional hotel',
+                'deskripsi' => 'IT & System Configuration (No Operational Access)',
                 'permissions' => [
-                    'user.view', 'user.create', 'user.edit',
-                    'room.view', 'room.create', 'room.edit', 'room.delete', 'room.update_status',
-                    'reservation.view', 'reservation.create', 'reservation.edit', 'reservation.delete', 'reservation.approve', 'reservation.checkin', 'reservation.checkout',
-                    'payment.view', 'payment.verify',
-                    'report.view', 'system.log.view'
+                    'user.view', 'user.create', 'user.edit', 'user.delete',
+                    'role.view', 'role.create', 'role.edit', 'role.delete',
+                    'system.log.view'
                 ]
             ],
-            'Resepsionis' => [
-                'deskripsi' => 'Operasional tamu harian',
+            'Revenue Manager' => [
+                'deskripsi' => 'Mengatur Master Data Kamar & Pricing',
+                'permissions' => [
+                    'room.view', 'room.create', 'room.edit', 'room.delete', 'room.price.override',
+                    'reservation.discount.approve',
+                    'report.view', 'report.export'
+                ]
+            ],
+            'Front Office' => [
+                'deskripsi' => 'Operasional tamu harian (Check-in/Out & Payment)',
                 'permissions' => [
                     'user.view', 'user.create', 'user.edit', // Data Tamu
                     'room.view', // Status Kamar (View Only)
-                    'reservation.view', 'reservation.create', 'reservation.edit', 'reservation.approve', 'reservation.checkin', 'reservation.checkout', 'reservation.cancel', // Reservasi
-                    'payment.view', // Print Invoice
+                    'reservation.view', 'reservation.create', 'reservation.edit', 'reservation.checkin', 'reservation.checkout', // Reservasi
+                    'payment.view', 'payment.create', 'payment.verify', // Verifikasi & Cetak Invoice
                 ]
             ],
             'Housekeeping' => [
                 'deskripsi' => 'Status & kebersihan kamar',
                 'permissions' => [
                     'room.view', 'room.update_status', // List Kamar & Update status
-                    'reservation.view', // To see checkouts today
                 ]
             ],
             'Keuangan' => [
-                'deskripsi' => 'Pembayaran & Laporan Keuangan',
+                'deskripsi' => 'Rekonsiliasi, Jurnal & Laporan Tutup Buku',
                 'permissions' => [
                     'reservation.view',
-                    'payment.view', 'payment.create', 'payment.verify', 'payment.export', // Verifikasi Pembayaran & Invoice
-                    'report.view', 'report.export', // Laporan & Jurnal
+                    'payment.view', 'payment.export', // Laporan & Jurnal
+                    'report.view', 'report.export', 
                 ]
             ],
             'Tamu' => [
@@ -72,16 +73,16 @@ class DatabaseSeeder extends Seeder
                 'permissions' => [
                     'report.view', 'report.export', 
                     'system.log.view',
-                    'reservation.view', 'room.view', 'payment.view' // Read only access to core modules
+                    'reservation.view', 'room.view', 'payment.view' // Read only access
                 ]
             ],
             'Manager' => [
-                'deskripsi' => 'Kontrol operasional & Override',
+                'deskripsi' => 'Kontrol operasional, Approval & Override',
                 'permissions' => [
-                    'user.view', 'user.create', 'user.edit',
-                    'room.view', 'room.create', 'room.edit', 'room.delete', 'room.update_status', 'room.price.override',
-                    'reservation.view', 'reservation.create', 'reservation.edit', 'reservation.delete', 'reservation.approve', 'reservation.checkin', 'reservation.checkout', 'reservation.cancel', 'reservation.discount.approve',
-                    'payment.view', 'payment.create', 'payment.verify', 'payment.export', 'payment.refund.approve',
+                    'user.view',
+                    'room.view', 
+                    'reservation.view', 'reservation.cancel', 'reservation.discount.approve',
+                    'payment.view', 'payment.refund.approve',
                     'report.view', 'report.export',
                     'system.log.view',
                 ]
@@ -108,8 +109,8 @@ class DatabaseSeeder extends Seeder
         }
 
         $superAdminRole = Role::where('nama_level', 'Super Admin')->first();
-        $adminRole = Role::where('nama_level', 'Admin')->first();
-        $resepsionisRole = Role::where('nama_level', 'Resepsionis')->first();
+        $revenueManagerRole = Role::where('nama_level', 'Revenue Manager')->first();
+        $frontOfficeRole = Role::where('nama_level', 'Front Office')->first();
         $tamuRole = Role::where('nama_level', 'Tamu')->first();
         $housekeepingRole = Role::where('nama_level', 'Housekeeping')->first();
         $keuanganRole = Role::where('nama_level', 'Keuangan')->first();
@@ -121,7 +122,7 @@ class DatabaseSeeder extends Seeder
         User::updateOrCreate(
             ['username' => 'superadmin'],
             [
-                'email' => 'superadmin@hotelapp.com',
+                'email' => 'sadmin@gmail.com',
                 'nama_lengkap' => 'Super Administrator',
                 'role_id' => $superAdminRole->id,
                 'no_hp' => '081234567890',
@@ -134,7 +135,7 @@ class DatabaseSeeder extends Seeder
         User::updateOrCreate(
             ['username' => 'owner'],
             [
-                'email' => 'owner@hotelapp.com',
+                'email' => 'owner@gmail.com',
                 'nama_lengkap' => 'Pemilik Hotel',
                 'role_id' => $ownerRole->id,
                 'no_hp' => '081111111111',
@@ -147,7 +148,7 @@ class DatabaseSeeder extends Seeder
         User::updateOrCreate(
             ['username' => 'manager'],
             [
-                'email' => 'manager@hotelapp.com',
+                'email' => 'manager@gmail.com',
                 'nama_lengkap' => 'General Manager',
                 'role_id' => $managerRole->id,
                 'no_hp' => '082222222222',
@@ -156,26 +157,26 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // Admin Operasional
+        // Admin Operasional -> Revenue Manager
         User::updateOrCreate(
             ['username' => 'admin'],
             [
-                'email' => 'admin@hotelapp.com',
-                'nama_lengkap' => 'Admin Operasional',
-                'role_id' => $adminRole->id,
+                'email' => 'admin@gmail.com',
+                'nama_lengkap' => 'Revenue Manager',
+                'role_id' => $revenueManagerRole->id,
                 'no_hp' => '081234567891',
                 'password' => Hash::make('password'),
                 'status_aktif' => 'AKTIF',
             ]
         );
 
-        // Resepsionis
+        // Resepsionis -> Front Office
         User::updateOrCreate(
             ['username' => 'resepsionis'],
             [
-                'email' => 'resepsionis@hotelapp.com',
-                'nama_lengkap' => 'Resepsionis Hotel',
-                'role_id' => $resepsionisRole->id,
+                'email' => 'resepsionis@gmail.com',
+                'nama_lengkap' => 'Staff Front Office',
+                'role_id' => $frontOfficeRole->id,
                 'no_hp' => '081234567892',
                 'password' => Hash::make('password'),
                 'status_aktif' => 'AKTIF',
@@ -186,7 +187,7 @@ class DatabaseSeeder extends Seeder
         User::updateOrCreate(
             ['username' => 'housekeeping'],
             [
-                'email' => 'housekeeping@hotelapp.com',
+                'email' => 'housekeeping@gmail.com',
                 'nama_lengkap' => 'Staff Kebersihan',
                 'role_id' => $housekeepingRole->id,
                 'no_hp' => '081234567893',
@@ -199,7 +200,7 @@ class DatabaseSeeder extends Seeder
         User::updateOrCreate(
             ['username' => 'keuangan'],
             [
-                'email' => 'keuangan@hotelapp.com',
+                'email' => 'keuangan@gmail.com',
                 'nama_lengkap' => 'Staff Keuangan',
                 'role_id' => $keuanganRole->id,
                 'no_hp' => '081234567894',
@@ -212,7 +213,7 @@ class DatabaseSeeder extends Seeder
         User::updateOrCreate(
             ['username' => 'tamu'],
             [
-                'email' => 'tamu@hotelapp.com',
+                'email' => 'tamu@gmail.com',
                 'nama_lengkap' => 'Tamu Hotel',
                 'role_id' => $tamuRole->id,
                 'no_hp' => '089876543210',
@@ -267,7 +268,8 @@ class DatabaseSeeder extends Seeder
             Kamar::firstOrCreate(['nomor_kamar' => (string)$i], [
                 'tipe_kamar_id' => $standard->id,
                 'lantai' => 1,
-                'status' => 'TERSEDIA',
+                'status_ketersediaan' => 'AVAILABLE',
+                'status_hk' => 'CLEAN',
             ]);
         }
 
@@ -275,7 +277,8 @@ class DatabaseSeeder extends Seeder
             Kamar::firstOrCreate(['nomor_kamar' => (string)$i], [
                 'tipe_kamar_id' => $deluxe->id,
                 'lantai' => 2,
-                'status' => 'TERSEDIA',
+                'status_ketersediaan' => 'AVAILABLE',
+                'status_hk' => 'CLEAN',
             ]);
         }
 
@@ -283,7 +286,8 @@ class DatabaseSeeder extends Seeder
             Kamar::firstOrCreate(['nomor_kamar' => (string)$i], [
                 'tipe_kamar_id' => $suite->id,
                 'lantai' => 3,
-                'status' => 'TERSEDIA',
+                'status_ketersediaan' => 'AVAILABLE',
+                'status_hk' => 'INSPECTED', // Give suites a premium inspected status by default
             ]);
         }
         

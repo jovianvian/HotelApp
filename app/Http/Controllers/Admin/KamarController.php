@@ -21,7 +21,8 @@ class KamarController extends Controller
             $query->where(function($query) use ($q) {
                 $query->where('nomor_kamar', 'like', "%$q%")
                       ->orWhere('lantai', 'like', "%$q%")
-                      ->orWhere('status', 'like', "%$q%")
+                      ->orWhere('status_ketersediaan', 'like', "%$q%")
+                      ->orWhere('status_hk', 'like', "%$q%")
                       ->orWhereHas('tipeKamar', function($subQuery) use ($q) {
                           $subQuery->where('nama_tipe', 'like', "%$q%");
                       });
@@ -29,7 +30,7 @@ class KamarController extends Controller
         }
 
         if ($status) {
-            $query->where('status', $status);
+            $query->where('status_ketersediaan', $status);
         }
 
         $kamars = $query->paginate(10);
@@ -52,10 +53,11 @@ class KamarController extends Controller
         }
 
         $validated = $request->validate([
-            'nomor_kamar' => 'required|string|unique:kamar,nomor_kamar',
             'tipe_kamar_id' => 'required|exists:tipe_kamar,id',
-            'lantai' => 'required|integer',
-            'status' => 'required|in:TERSEDIA,DIBOOKING,DITEMPATI,PERAWATAN',
+            'nomor_kamar' => 'required|string|max:10|unique:kamar,nomor_kamar',
+            'lantai' => 'required|integer|min:1',
+            'status_ketersediaan' => 'required|in:AVAILABLE,OCCUPIED,OUT_OF_ORDER',
+            'status_hk' => 'required|in:DIRTY,CLEANING,CLEAN,INSPECTED',
         ]);
 
         Kamar::create($validated);
@@ -70,11 +72,17 @@ class KamarController extends Controller
         }
 
         $validated = $request->validate([
-            'nomor_kamar' => 'required|string|unique:kamar,nomor_kamar,' . $kamar->id,
             'tipe_kamar_id' => 'required|exists:tipe_kamar,id',
-            'lantai' => 'required|integer',
-            'status' => 'required|in:TERSEDIA,DIBOOKING,DITEMPATI,PERAWATAN',
+            'nomor_kamar' => 'required|string|max:10|unique:kamar,nomor_kamar,' . $kamar->id,
+            'lantai' => 'required|integer|min:1',
+            'status_ketersediaan' => 'required|in:AVAILABLE,OCCUPIED,OUT_OF_ORDER',
+            'status_hk' => 'required|in:DIRTY,CLEANING,CLEAN,INSPECTED',
         ]);
+
+        if (in_array($validated['status_hk'], ['CLEAN', 'INSPECTED'])) {
+            $validated['terakhir_dibersihkan'] = now();
+            $validated['dibersihkan_oleh'] = Auth::id();
+        }
 
         $kamar->update($validated);
 

@@ -14,13 +14,14 @@ class ActivityLogController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
-        $isSuperAdmin = $user->hasRole('Super Admin'); 
+        // Super Admin and Admin can see all logs
+        $isSuperAdmin = in_array($user->role->nama_level, ['Super Admin', 'Admin']); 
 
         $q = $request->q;
         
         $query = AuditLog::with('user');
 
-        // Jika BUKAN Super Admin, filter hanya log miliknya sendiri
+        // Filter if not authorized to see all
         if (!$isSuperAdmin) {
             $query->where('user_id', $user->id);
         }

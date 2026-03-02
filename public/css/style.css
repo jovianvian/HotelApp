@@ -12,12 +12,18 @@
 }
 
 .dark {
-  --text-main: #f9fafb; /* gray-50 - Brighter white/gray */
-  --text-muted: #e5e7eb; /* gray-200 - Very bright for better visibility */
-  --border: #4b5563; /* gray-600 */
-  --bg-soft: #111827; /* gray-900 */
-  --bg-card: #1f2937; /* gray-800 */
-  --bg-input: #374151; /* gray-700 - Lighter background for inputs to contrast with text */
+  --text-main: #f9fafb;
+  /* gray-50 */
+  --text-muted: #98a2b3;
+  /* gray-400 (better visibility) */
+  --border: #344054;
+  /* strokedark */
+  --bg-soft: #1a2231;
+  /* boxdark-2 */
+  --bg-card: #1d2939;
+  /* boxdark */
+  --bg-input: transparent;
+  /* Seamless input background */
 }
 
 body {
@@ -53,9 +59,9 @@ body {
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 24px;
-  box-shadow: 
-    0px 1px 3px rgba(16,24,40,0.1), 
-    0px 1px 2px rgba(16,24,40,0.06);
+  box-shadow:
+    0px 1px 3px rgba(16, 24, 40, 0.1),
+    0px 1px 2px rgba(16, 24, 40, 0.06);
   margin-bottom: 24px;
 }
 
@@ -134,7 +140,11 @@ body {
 .form-input:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 4px rgba(70,95,255,.12);
+  box-shadow: 0 0 0 4px rgba(70, 95, 255, .12);
+}
+
+.form-input.\!pl-10 {
+  padding-left: 2.5rem !important;
 }
 
 /* BADGE / STATUS */
@@ -148,48 +158,48 @@ body {
 }
 
 .badge-success {
-  background: rgba(18,183,106,.12);
+  background: rgba(18, 183, 106, .12);
   color: #12B76A;
 }
 
 .badge-warning {
-  background: rgba(247,144,9,.12);
+  background: rgba(247, 144, 9, .12);
   color: #F79009;
 }
 
 .badge-danger {
-  background: rgba(240,68,56,.12);
+  background: rgba(240, 68, 56, .12);
   color: #F04438;
 }
 
 .badge-primary {
-    background: rgba(70, 95, 255, 0.12);
-    color: var(--primary);
+  background: rgba(70, 95, 255, 0.12);
+  color: var(--primary);
 }
 
 .badge-secondary {
-    background: rgba(102, 112, 133, 0.12);
-    color: #667085;
+  background: rgba(102, 112, 133, 0.12);
+  color: #667085;
 }
 
 .badge-info {
-    background: rgba(0, 184, 217, 0.12);
-    color: #008da6;
+  background: rgba(0, 184, 217, 0.12);
+  color: #008da6;
 }
 
 .badge-purple {
-    background: rgba(155, 81, 224, 0.12);
-    color: #8041bf;
+  background: rgba(155, 81, 224, 0.12);
+  color: #8041bf;
 }
 
 .badge-pink {
-    background: rgba(238, 70, 188, 0.12);
-    color: #c11574;
+  background: rgba(238, 70, 188, 0.12);
+  color: #c11574;
 }
 
 .badge-indigo {
-    background: rgba(99, 102, 241, 0.12);
-    color: #4f46e5;
+  background: rgba(99, 102, 241, 0.12);
+  color: #4f46e5;
 }
 
 /* AUTH PAGE LAYOUT */
@@ -200,21 +210,21 @@ body {
 }
 
 @media (min-width: 1024px) {
-    .auth-layout {
-        grid-template-columns: 1fr 1fr;
-    }
+  .auth-layout {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .auth-left {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 40px;
-    background: var(--bg-card);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 40px;
+  background: var(--bg-card);
 }
 
 .auth-right {
-  background: linear-gradient(180deg,#465FFF,#3641F5);
+  background: linear-gradient(180deg, #465FFF, #3641F5);
   position: relative;
   display: none;
   align-items: center;
@@ -223,26 +233,26 @@ body {
 }
 
 @media (min-width: 1024px) {
-    .auth-right {
-        display: flex;
-    }
+  .auth-right {
+    display: flex;
+  }
 }
 
 .auth-right::after {
-  content:'';
-  position:absolute;
-  inset:0;
-  background-image: 
-    linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), 
-    linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .05) 1px, transparent 1px);
   background-size: 40px 40px;
   pointer-events: none;
 }
 
 .auth-content {
-    max-width: 400px;
-    width: 100%;
-    margin: 0 auto;
+  max-width: 400px;
+  width: 100%;
+  margin: 0 auto;
 }
 
 /* CHART WRAPPER */
@@ -253,27 +263,31 @@ body {
 
 /* TABLE STYLES (Optional Helper) */
 .table-wrapper {
-    overflow-x: auto;
+  overflow-x: auto;
 }
+
 .table {
-    width: 100%;
-    border-collapse: collapse;
+  width: 100%;
+  border-collapse: collapse;
 }
+
 .table th {
-    text-align: left;
-    padding: 12px 16px;
-    background: var(--bg-soft);
-    font-weight: 600;
-    color: var(--text-muted);
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+  text-align: left;
+  padding: 12px 16px;
+  background: var(--bg-soft);
+  font-weight: 600;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
+
 .table td {
-    padding: 16px;
-    border-bottom: 1px solid var(--border);
-    color: var(--text-main);
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-main);
 }
+
 .table tr:last-child td {
-    border-bottom: none;
+  border-bottom: none;
 }

@@ -62,7 +62,7 @@ class InvoiceController extends Controller
         return view('modules.invoices.show', compact('invoice'));
     }
 
-    public function generate($reservasiId)
+    public function generate(Request $request, $reservasiId)
     {
         // Security Check: Only staff can generate invoices
         if (auth()->user()->hasRole('Tamu')) {
@@ -70,17 +70,22 @@ class InvoiceController extends Controller
         }
 
         $reservasi = Reservasi::findOrFail($reservasiId);
+        $modalParam = $request->has('modal') ? ['modal' => 1] : [];
 
         // Check if invoice already exists
         $existingInvoice = Invoice::where('reservasi_id', $reservasi->id)->first();
         if ($existingInvoice) {
-            return redirect()->route('admin.invoices.show', $existingInvoice->id);
+            $existingUrl = route('admin.invoices.show', $existingInvoice->id);
+            if ($request->has('modal')) {
+                $existingUrl .= '?modal=1';
+            }
+            return redirect($existingUrl);
         }
 
         // Calculate Total
         // 1. Room Charges
         $roomTotal = $reservasi->reservasiKamars->sum(function($rk) {
-            return $rk->harga_per_malam; // Simplified. Should be multiplied by nights if structure allows
+            return $rk->harga_per_malam;
         });
         
         // Calculate nights
@@ -105,7 +110,11 @@ class InvoiceController extends Controller
             'issued_at' => now(),
         ]);
 
-        return redirect()->route('admin.invoices.show', $invoice->id)->with('success', 'Invoice berhasil dibuat.');
+        $redirectUrl = route('admin.invoices.show', $invoice->id);
+        if ($request->has('modal')) {
+            $redirectUrl .= '?modal=1';
+        }
+        return redirect($redirectUrl)->with('success', 'Invoice berhasil dibuat.');
     }
     
     public function print(Invoice $invoice)

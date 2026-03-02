@@ -11,7 +11,7 @@ class AccessControlController extends Controller
 {
     public function index()
     {
-        $roles = Role::with('permissions')->get();
+        $roles = Role::with('permissions')->withCount('users')->get();
         $permissions = Permission::all();
         return view('modules.roles.index', compact('roles', 'permissions'));
     }

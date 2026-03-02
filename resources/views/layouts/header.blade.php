@@ -27,7 +27,7 @@
                         </svg>
                     </button>
 
-                    <input type="text" placeholder="Global Search..." class="w-full bg-transparent pl-12 pr-4 font-medium focus:outline-none xl:w-125 text-black placeholder-body dark:text-white dark:placeholder-bodydark border border-stroke dark:border-strokedark rounded-lg py-3" />
+                    <input style="padding-left: 3rem;" type="text" placeholder="Global Search..." class="w-full bg-transparent pr-4 font-medium focus:outline-none xl:w-125 text-black placeholder-body dark:text-white dark:placeholder-bodydark border border-stroke dark:border-strokedark rounded-lg py-3" />
                     <span class="absolute right-4 top-1/2 -translate-y-1/2 px-2 py-1 bg-gray dark:bg-meta-4 rounded text-xs text-body dark:text-bodydark font-medium border border-stroke dark:border-strokedark">
                         ⌘K
                     </span>
@@ -43,40 +43,86 @@
                         <input type="checkbox" class="absolute top-0 z-50 m-0 h-full w-full cursor-pointer opacity-0" @change="darkMode = !darkMode" :checked="darkMode">
                         
                         <span class="hidden dark:inline-block">
-                            <svg class="fill-current" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <g clip-path="url(#clip0_323_349)">
-                                    <path d="M12 4.5C11.5858 4.5 11.25 4.16421 11.25 3.75V1.5C11.25 1.08579 11.5858 0.75 12 0.75C12.4142 0.75 12.75 1.08579 12.75 1.5V3.75C12.75 4.16421 12.4142 4.5 12 4.5Z" fill=""/>
-                                    <path d="M12 23.25C11.5858 23.25 11.25 22.9142 11.25 22.5V20.25C11.25 19.8358 11.5858 19.5 12 19.5C12.4142 19.5 12.75 19.8358 12.75 20.25V22.5C12.75 22.9142 12.4142 23.25 12 23.25Z" fill=""/>
-                                    <path d="M4.5 12C4.5 12.4142 4.16421 12.75 3.75 12.75H1.5C1.08579 12.75 0.75 12.4142 0.75 12C0.75 11.5858 1.08579 11.25 1.5 11.25H3.75C4.16421 11.25 4.5 11.5858 4.5 12Z" fill=""/>
-                                    <path d="M23.25 12C23.25 12.4142 22.9142 12.75 22.5 12.75H20.25C19.8358 12.75 19.5 12.4142 19.5 12C19.5 11.5858 19.8358 11.25 20.25 11.25H22.5C22.9142 11.25 23.25 11.5858 23.25 12Z" fill=""/>
-                                    <path d="M6.6967 5.63604C6.40381 5.92893 5.92893 5.92893 5.63604 5.63604C5.34315 5.34315 5.34315 4.86827 5.63604 4.57538L7.22703 2.98439C7.51992 2.6915 7.9948 2.6915 8.28769 2.98439C8.58058 3.27728 8.58058 3.75216 8.28769 4.04505L6.6967 5.63604Z" fill=""/>
-                                    <path d="M17.3033 16.2426C17.0104 15.9497 16.5355 15.9497 16.2426 16.2426C15.9497 16.5355 15.9497 17.0104 16.2426 17.3033L17.8336 18.8943C18.1265 19.1872 18.6014 19.1872 18.8943 18.8943C19.1872 18.6014 19.1872 18.1265 18.8943 17.8336L17.3033 16.2426Z" fill=""/>
-                                    <path d="M5.63604 18.364C5.34315 18.0711 5.34315 17.5962 5.63604 17.3033C5.92893 17.0104 6.40381 17.0104 6.6967 17.3033L8.28769 18.8943C8.58058 19.1872 8.58058 19.6621 8.28769 19.955C7.9948 20.2478 7.51992 20.2478 7.22703 19.955L5.63604 18.364Z" fill=""/>
-                                    <path d="M16.2426 6.6967C16.5355 6.98959 17.0104 6.98959 17.3033 6.6967C17.5962 6.40381 17.5962 5.92893 17.3033 5.63604L15.7123 4.04505C15.4194 3.75216 14.9445 3.75216 14.6517 4.04505C14.3588 4.33794 14.3588 4.81282 14.6517 5.10571L16.2426 6.6967Z" fill=""/>
-                                    <path d="M12 16.5C14.4853 16.5 16.5 14.4853 16.5 12C16.5 9.51472 14.4853 7.5 12 7.5C9.51472 7.5 7.5 9.51472 7.5 12C7.5 14.4853 9.51472 16.5 12 16.5Z" fill=""/>
-                                </g>
-                                <defs>
-                                    <clipPath id="clip0_323_349">
-                                        <rect width="24" height="24" fill="white"/>
-                                    </clipPath>
-                                </defs>
+                            <!-- Sun Icon for Dark Mode -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5">
+                                <path d="M12 2.25a.75.75 0 01.75.75v2.25a.75.75 0 01-1.5 0V3a.75.75 0 01.75-.75zM7.5 12a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM18.894 6.166a.75.75 0 00-1.06-1.06l-1.591 1.59a.75.75 0 101.06 1.061l1.591-1.59zM21.75 12a.75.75 0 01-.75.75h-2.25a.75.75 0 010-1.5H21a.75.75 0 01.75.75zM17.834 18.894a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 10-1.061 1.06l1.59 1.591zM12 18.75a.75.75 0 01.75.75V21a.75.75 0 01-1.5 0v-1.5a.75.75 0 01.75-.75zM6.166 18.894a.75.75 0 001.06 1.06l1.59-1.591a.75.75 0 10-1.06-1.061l-1.59 1.59zM4.5 12a.75.75 0 01-.75.75H1.5a.75.75 0 010-1.5h2.25a.75.75 0 01.75.75zM6.166 5.106a.75.75 0 00-1.06 1.06l1.59 1.591a.75.75 0 101.06-1.061l-1.59-1.59z" />
                             </svg>
                         </span>
                         <span class="dark:hidden">
-                            <svg class="fill-current" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M21.75 15C21.75 18.7279 18.7279 21.75 15 21.75C11.2721 21.75 8.25 18.7279 8.25 15C8.25 11.2721 11.2721 8.25 15 8.25C15.9322 8.25 16.8202 8.4391 17.6365 8.78456C17.9547 8.91924 18.2937 8.65176 18.2325 8.3108C17.8824 6.35759 16.1822 4.875 14.0625 4.875C11.1631 4.875 8.8125 7.22563 8.8125 10.125C8.8125 10.5392 8.47671 10.875 8.0625 10.875C5.16307 10.875 2.8125 13.2256 2.8125 16.125C2.8125 19.0244 5.16307 21.375 8.0625 21.375C10.9619 21.375 13.3125 19.0244 13.3125 16.125C13.3125 15.7108 13.6483 15.375 14.0625 15.375C16.9619 15.375 19.3125 13.0244 19.3125 10.125C19.3125 8.00531 17.8299 6.30508 15.8767 5.955C15.5357 5.89379 15.2682 6.23281 15.4029 6.55104C15.7484 7.36729 15.9375 8.25531 15.9375 9.1875C15.9375 12.9154 12.9154 15.9375 9.1875 15.9375C5.45957 15.9375 2.4375 12.9154 2.4375 9.1875C2.4375 8.25531 2.6266 7.36729 2.97206 6.55104C3.10674 6.23281 2.83926 5.89379 2.4983 5.955C0.545082 6.30508 -0.9375 8.00531 -0.9375 10.125C-0.9375 13.0244 1.41307 15.375 4.3125 15.375C4.72671 15.375 5.0625 15.7108 5.0625 16.125C5.0625 19.0244 7.41307 21.375 10.3125 21.375C13.2119 21.375 15.5625 19.0244 15.5625 16.125C15.5625 15.7108 15.8983 15.375 16.3125 15.375C19.2119 15.375 21.5625 13.0244 21.5625 10.125C21.5625 10.0212 21.5583 9.91807 21.55 9.81591C21.681 11.4589 21.75 13.1979 21.75 15Z" fill=""/>
+                            <!-- Moon Icon for Light Mode -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5">
+                                <path fill-rule="evenodd" d="M9.528 1.718a.75.75 0 01.162.819A8.97 8.97 0 009 6a9 9 0 009 9 8.97 8.97 0 003.463-.69.75.75 0 01.981.98 10.503 10.503 0 01-9.694 6.46c-5.799 0-10.5-4.701-10.5-10.5 0-4.368 2.667-8.112 6.46-9.694a.75.75 0 01.818.162z" clip-rule="evenodd" />
                             </svg>
                         </span>
                     </label>
                 </li>
                 <!-- Notification Menu Area -->
-                <li>
-                    <a href="#" class="relative flex h-10 w-10 items-center justify-center rounded-full border border-stroke bg-gray hover:text-primary dark:border-strokedark dark:bg-meta-4 dark:text-white text-body">
+                <!-- Notification Menu Area -->
+                <li class="relative" x-data="{ notifOpen: false }" @click.outside="notifOpen = false">
+                    <button @click.prevent="notifOpen = !notifOpen" class="relative flex h-10 w-10 items-center justify-center rounded-full border border-stroke bg-gray hover:text-primary dark:border-strokedark dark:bg-meta-4 dark:text-white text-body">
                         <span class="absolute -top-0.5 -right-0.5 z-1 h-2.5 w-2.5 rounded-full bg-meta-1 border-2 border-white dark:border-black"></span>
                         <svg class="fill-current" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M12.0001 21.875C10.7626 21.875 9.7501 20.8625 9.7501 19.625H14.2501C14.2501 20.8625 13.2376 21.875 12.0001 21.875ZM20.2501 17.375V11.75C20.2501 7.6125 17.6251 4.225 13.8751 3.325V2.625C13.8751 1.5875 13.0376 0.75 12.0001 0.75C10.9626 0.75 10.1251 1.5875 10.1251 2.625V3.325C6.3751 4.225 3.7501 7.6125 3.7501 11.75V17.375L2.2501 18.875V19.625H21.7501V18.875L20.2501 17.375ZM18.0001 17.375H6.0001V11.75C6.0001 8.4375 8.0251 5.625 11.2501 4.8625C11.4876 4.8125 11.7376 4.7875 12.0001 4.7875C12.2626 4.7875 12.5126 4.8125 12.7501 4.8625C15.9751 5.625 18.0001 8.4375 18.0001 11.75V17.375Z" fill=""/>
                         </svg>
-                    </a>
+                    </button>
+                    <!-- Notification Dropdown -->
+                    <div x-show="notifOpen" 
+                        class="absolute right-0 sm:-right-16 mt-4 flex h-auto flex-col rounded-xl border border-stroke bg-white shadow-2xl dark:border-strokedark dark:bg-boxdark overflow-hidden" 
+                        style="width: 400px; max-width: calc(100vw - 2rem); display: none;">
+                        
+                        <!-- Arrow -->
+                        <div class="absolute -top-2 right-4 sm:right-20 h-4 w-4 rotate-45 border-l border-t border-stroke bg-white dark:border-strokedark dark:bg-boxdark"></div>
+
+                        <!-- Header -->
+                        <div class="relative z-10 flex items-center justify-between px-5 py-4 border-b border-stroke dark:border-strokedark bg-gray-50/50 dark:bg-meta-4/20">
+                            <h5 class="text-base font-bold text-black dark:text-white">Notifikasi</h5>
+                            <button class="text-xs font-semibold text-primary hover:underline">Tandai semua dibaca</button>
+                        </div>
+
+                        <!-- List -->
+                        <ul class="relative z-10 flex max-h-96 flex-col overflow-y-auto custom-scrollbar">
+                            <li>
+                                <a class="flex items-start gap-4 border-b border-stroke px-5 py-4 hover:bg-gray-50 dark:border-strokedark dark:hover:bg-meta-4/30 transition-all group" href="#">
+                                    <div class="mt-1 h-10 w-10 flex-shrink-0 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm leading-snug">
+                                            <span class="text-black dark:text-white font-bold block mb-0.5">✨ Aplikasi berhasil diupdate</span>
+                                            <span class="text-gray-500 dark:text-bodydark block text-xs">Sistem sekarang menggunakan versi terbaru dengan fitur yang disempurnakan.</span>
+                                        </p>
+                                        <p class="text-[10px] font-medium text-gray-400 mt-2 flex items-center gap-1.5 uppercase tracking-wider">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-success"></span> Baru saja
+                                        </p>
+                                    </div>
+                                </a>
+                            </li>
+                            {{-- Placeholder Notif 2 --}}
+                            <li>
+                                <a class="flex items-start gap-4 border-b border-stroke px-5 py-4 hover:bg-gray-50 dark:border-strokedark dark:hover:bg-meta-4/30 transition-all group" href="#">
+                                    <div class="mt-1 h-10 w-10 flex-shrink-0 rounded-full bg-warning/10 flex items-center justify-center text-warning group-hover:scale-110 transition-transform">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm leading-snug">
+                                            <span class="text-black dark:text-white font-bold block mb-0.5">⚠️ Persediaan Menipis</span>
+                                            <span class="text-gray-500 dark:text-bodydark block text-xs">Stok peralatan mandi di gudang hampir habis. Mohon segera restock.</span>
+                                        </p>
+                                        <p class="text-[10px] font-medium text-gray-400 mt-2 flex items-center gap-1.5 uppercase tracking-wider">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-gray-300"></span> 2 Jam yang lalu
+                                        </p>
+                                    </div>
+                                </a>
+                            </li>
+                        </ul>
+
+                        <!-- Footer -->
+                        <div class="relative z-10 border-t border-stroke dark:border-strokedark bg-gray-50/50 dark:bg-meta-4/10">
+                            <a href="#" class="block py-3.5 text-center text-sm font-bold text-black dark:text-white hover:text-primary transition-colors">
+                                Lihat Semua Notifikasi
+                            </a>
+                        </div>
+                    </div>
                 </li>
             </ul>
 

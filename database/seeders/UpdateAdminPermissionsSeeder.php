@@ -17,8 +17,8 @@ class UpdateAdminPermissionsSeeder extends Seeder
         $permission = Permission::where('nama_permission', 'payment.verify')->first();
 
         if ($adminRole && $permission) {
-            $adminRole->permissions()->syncWithoutDetaching([$permission->id]);
-            $this->command->info('Permission payment.verify added to Admin role.');
+            $adminRole->permissions()->detach($permission->id);
+            $this->command->info('Permission payment.verify removed from Admin role based on Enterprise SoD.');
         } else {
             $this->command->error('Admin role or permission not found.');
         }

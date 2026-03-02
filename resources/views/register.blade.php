@@ -74,7 +74,6 @@
                 <input type="password" name="password_confirmation" placeholder="Ulangi password" class="form-input dark:bg-gray-800 dark:border-gray-700 dark:text-white" required />
             </div>
 
-            <!-- CAPTCHA -->
             <div class="form-group mb-6">
                 <div class="flex justify-center">
                     {!! NoCaptcha::display() !!}

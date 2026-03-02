@@ -2,7 +2,7 @@
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-4 2xl:gap-7.5">
         <!-- Welcome Card -->
         <div class="col-span-12 card">
-            <h2 class="text-2xl font-bold text-main">Selamat Datang di HotelApp!</h2>
+            <h2 class="text-2xl font-bold text-black dark:text-white">Selamat Datang di HotelApp!</h2>
             <p class="mt-2 text-sm text-muted">Nikmati pengalaman menginap terbaik bersama kami.</p>
         </div>
     </div>
@@ -11,7 +11,7 @@
         <div class="col-span-12">
             <div class="card">
                 <div class="card-header">
-                    <h4 class="text-xl font-bold text-main">Reservasi Saya</h4>
+                    <h4 class="text-xl font-bold text-black dark:text-white">Reservasi Saya</h4>
                     <a href="{{ route('login') }}" class="btn-primary">
                         Buat Reservasi Baru
                     </a>

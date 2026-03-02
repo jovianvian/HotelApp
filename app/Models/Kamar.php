@@ -16,10 +16,18 @@ class Kamar extends Model
         'tipe_kamar_id',
         'nomor_kamar',
         'lantai',
-        'status', // TERSEDIA, DIBOOKING, DITEMPATI, PERAWATAN
-        'status_kebersihan', // BERSIH, KOTOR, PERBAIKAN
+        'status_ketersediaan',
+        'status_hk',
         'deleted_by',
     ];
+
+    /**
+     * Check if room is available for front-office checkin.
+     */
+    public function getIsReadyForCheckinAttribute()
+    {
+        return $this->status_ketersediaan === 'AVAILABLE' && in_array($this->status_hk, ['CLEAN', 'INSPECTED']);
+    }
 
     public function tipeKamar()
     {
@@ -34,5 +42,10 @@ class Kamar extends Model
     public function tugasHousekeeping()
     {
         return $this->hasMany(TugasHousekeeping::class);
+    }
+
+    public function dibersihkanOleh()
+    {
+        return $this->belongsTo(User::class, 'dibersihkan_oleh');
     }
 }

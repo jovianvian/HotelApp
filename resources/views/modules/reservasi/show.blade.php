@@ -37,12 +37,12 @@
                                 <div id="status-badge-container">
                                     @php
                                         $statusClass = match($reservasi->status_reservasi) {
-                                            'DISETUJUI' => 'bg-green-50 text-green-700 border-green-200 ring-green-600/20',
-                                            'CHECKIN' => 'bg-blue-50 text-blue-700 border-blue-200 ring-blue-600/20',
-                                            'CHECKOUT' => 'bg-gray-50 text-gray-700 border-gray-200 ring-gray-600/20',
-                                            'MENUNGGU_PEMBAYARAN' => 'bg-yellow-50 text-yellow-700 border-yellow-200 ring-yellow-600/20',
-                                            'DIBATALKAN' => 'bg-red-50 text-red-700 border-red-200 ring-red-600/20',
-                                            default => 'bg-gray-50 text-gray-700 border-gray-200'
+                                            'DISETUJUI' => 'bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-400 border-green-200 dark:border-green-800 ring-green-600/20',
+                                            'CHECKIN' => 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-800 ring-blue-600/20',
+                                            'CHECKOUT' => 'bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 ring-gray-600/20',
+                                            'MENUNGGU_PEMBAYARAN' => 'bg-yellow-50 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-800 ring-yellow-600/20',
+                                            'DIBATALKAN' => 'bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800 ring-red-600/20',
+                                            default => 'bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700'
                                         };
                                     @endphp
                                     <div class="inline-flex items-center px-4 py-2 rounded-full border text-sm font-bold ring-1 ring-inset {{ $statusClass }}">
@@ -77,7 +77,7 @@
                                         </div>
                                         <div class="flex-1">
                                             <h5 class="font-bold text-gray-900 dark:text-white text-lg">{{ $rk->kamar->tipeKamar->nama_tipe }}</h5>
-                                            <p class="text-sm text-gray-500 mt-1">Nomor Kamar: <span class="font-bold text-gray-700">{{ $rk->kamar->nomor_kamar }}</span> • Lantai {{ $rk->kamar->lantai }}</p>
+                                            <p class="text-sm text-gray-500 mt-1">Nomor Kamar: <span class="font-bold text-gray-700 dark:text-bodydark">{{ $rk->kamar->nomor_kamar }}</span> • Lantai {{ $rk->kamar->lantai }}</p>
                                         </div>
                                         <div class="text-right">
                                             <div class="font-bold text-blue-600 text-base">
@@ -108,17 +108,21 @@
                             </div>
                             <div>
                                 <h4 class="text-xl font-bold text-black dark:text-white">{{ $reservasi->user->nama_lengkap }}</h4>
-                                <p class="text-base text-gray-500">{{ $reservasi->user->email }}</p>
+                                <p class="text-base text-gray-500">
+                                    {{ Auth::user()->hasRole('Owner') ? substr($reservasi->user->email, 0, 3) . '***@***.com' : $reservasi->user->email }}
+                                </p>
                             </div>
                         </div>
                         <div class="grid grid-cols-2 gap-8">
                             <div>
                                 <label class="mb-2 block text-xs font-bold text-gray-400 uppercase tracking-wider">No. Handphone</label>
-                                <p class="font-bold text-gray-800 text-lg">{{ $reservasi->user->no_hp ?? '-' }}</p>
+                                <p class="font-bold text-gray-800 dark:text-white text-lg">
+                                    {{ Auth::user()->hasRole('Owner') ? substr($reservasi->user->no_hp ?? '', 0, 4) . '****' . substr($reservasi->user->no_hp ?? '', -3) : ($reservasi->user->no_hp ?? '-') }}
+                                </p>
                             </div>
                             <div>
                                 <label class="mb-2 block text-xs font-bold text-gray-400 uppercase tracking-wider">Member Sejak</label>
-                                <p class="font-bold text-gray-800 text-lg">{{ $reservasi->user->created_at->format('M Y') }}</p>
+                                <p class="font-bold text-gray-800 dark:text-white text-lg">{{ $reservasi->user->created_at->format('M Y') }}</p>
                             </div>
                         </div>
                     </div>
@@ -138,8 +142,8 @@
                                 <h3 class="text-3xl font-black text-primary">Rp {{ number_format($reservasi->total_harga, 0, ',', '.') }}</h3>
                             </div>
                             <div class="text-right">
-                                <p class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-2">Status</p>
-                                <span class="inline-flex rounded-full py-2 px-4 text-sm font-bold uppercase {{ $reservasi->status_bayar == 'LUNAS' ? 'bg-green-100 text-green-700 border border-green-200' : 'bg-yellow-100 text-yellow-700 border border-yellow-200' }}">
+                                <p class="text-sm font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2">Status</p>
+                                <span class="inline-flex rounded-full py-2 px-4 text-sm font-bold uppercase {{ $reservasi->status_bayar == 'LUNAS' ? 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800' : 'bg-yellow-100 dark:bg-yellow-900/40 text-yellow-700 dark:text-yellow-400 border border-yellow-200 dark:border-yellow-800' }}">
                                     {{ $reservasi->status_bayar }}
                                 </span>
                             </div>
@@ -152,7 +156,7 @@
                                     Lihat Invoice
                                 </a>
                             @else
-                                <div class="flex-1 flex justify-center items-center gap-2 rounded-lg border border-gray-200 py-3 px-4 font-medium text-gray-400 bg-gray-50 dark:bg-meta-4 cursor-not-allowed">
+                                <div class="flex-1 flex justify-center items-center gap-2 rounded-lg border border-gray-200 dark:border-strokedark py-3 px-4 font-medium text-gray-400 dark:text-gray-500 bg-gray-50 dark:bg-meta-4 cursor-not-allowed">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
                                     Invoice Terkunci
                                 </div>
@@ -160,6 +164,158 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- GUEST FOLIO (Tagihan Tambahan) -->
+                <div class="rounded-xl border border-stroke bg-white shadow-default dark:border-strokedark dark:bg-boxdark mt-9 mb-9">
+                    <div class="border-b border-stroke py-6 px-10 dark:border-strokedark bg-gray-50 dark:bg-meta-4 rounded-t-xl flex justify-between items-center">
+                        <h3 class="font-bold text-black dark:text-white uppercase tracking-wider text-sm">
+                            Guest Folio (Tagihan Tambahan)
+                        </h3>
+                    </div>
+                    <div class="p-10">
+                        @php
+                            $folios = $reservasi->guestFolios()->where('status', '!=', 'VOID')->get();
+                            $totalFolio = $folios->sum('total');
+                        @endphp
+
+                        @if($folios->count() > 0)
+                            <div class="flex flex-col gap-3 mb-6">
+                                @foreach($folios as $folio)
+                                    <div class="flex justify-between items-center border-b border-stroke dark:border-strokedark pb-3">
+                                        <div>
+                                            <p class="font-bold text-black dark:text-white">{{ $folio->keterangan }}</p>
+                                            <p class="text-xs text-gray-500">{{ $folio->jumlah }} x Rp {{ number_format($folio->harga_satuan, 0, ',', '.') }}</p>
+                                        </div>
+                                        <div class="flex items-center gap-4">
+                                            <span class="font-bold text-primary">Rp {{ number_format($folio->total, 0, ',', '.') }}</span>
+                                            @if($reservasi->status_reservasi == 'CHECKIN' && Auth::user()->hasRole(['Super Admin', 'Manager', 'Front Office']))
+                                                <form action="{{ route('admin.guest-folio.destroy', $folio->id) }}" method="POST" class="inline" onsubmit="return confirm('Void tagihan ini?');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="text-red-500 hover:text-red-700" title="Void Tagihan">
+                                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                                    </button>
+                                                </form>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @endforeach
+                                <div class="flex justify-between items-center pt-2">
+                                    <span class="font-bold text-gray-700 dark:text-gray-300">Total Tambahan:</span>
+                                    <span class="font-black text-lg text-primary">Rp {{ number_format($totalFolio, 0, ',', '.') }}</span>
+                                </div>
+                            </div>
+                        @else
+                            <p class="text-sm text-gray-500 dark:text-gray-400 mb-6 italic">Belum ada tagihan tambahan.</p>
+                        @endif
+
+                        @if($reservasi->status_reservasi == 'CHECKIN' && Auth::user()->hasRole(['Super Admin', 'Manager', 'Front Office']))
+                            <form action="{{ route('admin.guest-folio.store', $reservasi->id) }}" method="POST" class="bg-gray-50 dark:bg-meta-4 p-5 rounded-lg border border-stroke dark:border-strokedark">
+                                @csrf
+                                <h4 class="font-bold text-sm mb-4 text-black dark:text-white">Tambah Tagihan Baru</h4>
+                                <div class="grid grid-cols-1 gap-4 mb-4">
+                                    <div>
+                                        <label class="mb-2 block text-xs font-medium text-black dark:text-white">Keterangan (Cth: Laundry, Mini Bar)</label>
+                                        <input type="text" name="keterangan" required class="w-full rounded border-[1.5px] border-stroke bg-transparent py-2 px-3 outline-none transition focus:border-primary active:border-primary dark:border-form-strokedark dark:bg-form-input dark:text-white" placeholder="Masukkan keterangan" />
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="mb-2 block text-xs font-medium text-black dark:text-white">Jumlah Qty</label>
+                                            <input type="number" name="jumlah" value="1" min="1" required class="w-full rounded border-[1.5px] border-stroke bg-transparent py-2 px-3 outline-none transition focus:border-primary active:border-primary dark:border-form-strokedark dark:bg-form-input dark:text-white" />
+                                        </div>
+                                        <div>
+                                            <label class="mb-2 block text-xs font-medium text-black dark:text-white">Harga Satuan (Rp)</label>
+                                            <input type="number" name="harga_satuan" min="0" required class="w-full rounded border-[1.5px] border-stroke bg-transparent py-2 px-3 outline-none transition focus:border-primary active:border-primary dark:border-form-strokedark dark:bg-form-input dark:text-white" placeholder="50000" />
+                                        </div>
+                                    </div>
+                                </div>
+                                <button type="submit" class="w-full bg-primary hover:bg-opacity-90 text-white font-medium py-2 px-4 rounded transition text-sm">
+                                    + Tambah ke Folio
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+
+                <!-- MANAGER OVERRIDE SECTION -->
+                @if(Auth::user()->hasRole(['Manager', 'Super Admin']) && !in_array($reservasi->status_reservasi, ['DIBATALKAN', 'CHECKOUT']))
+                <div class="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50/30 dark:bg-red-900/10 shadow-default mt-9 mb-9 overflow-hidden">
+                    <div class="border-b border-red-200 dark:border-red-900/50 py-4 px-10 bg-red-100/50 dark:bg-red-900/30 flex justify-between items-center">
+                        <h3 class="font-bold text-red-800 dark:text-red-400 uppercase tracking-wider text-sm flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                            Manager Override Action
+                        </h3>
+                    </div>
+                    <div class="p-10">
+                        <p class="text-sm text-red-700 dark:text-red-400 mb-4"><strong>Peringatan!</strong> Tindakan ini akan membatalkan reservasi secara sepihak dan memaksa pengembalian status kamar. Segala perubahan finansial akan direkam ke Override Logs.</p>
+                        <form action="{{ route('admin.override.forceCancel', $reservasi->id) }}" method="POST" onsubmit="return confirm('ANDA YAKIN INGIN MELAKUKAN OVERRIDE BATAL PAKSA? Tindakan ini tidak bisa dibatalkan.');">
+                            @csrf
+                            <div class="mb-4">
+                                <label class="mb-2 block text-xs font-bold text-red-800 dark:text-red-400 uppercase">Alasan Override (Wajib)</label>
+                                <textarea name="reason" required class="w-full rounded-lg border-red-300 dark:border-red-800 bg-white dark:bg-boxdark text-black dark:text-white py-3 px-4 outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 transition shadow-sm placeholder-red-300 dark:placeholder-red-800/50" rows="3" placeholder="Masukkan alasan yang sangat spesifik..."></textarea>
+                            </div>
+                            <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg transition shadow-md flex justify-center items-center gap-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                Eksekusi Force Cancel
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                @endif
+
+                <!-- REFUND MANAGEMENT SECTION -->
+                @if($reservasi->refund_status !== 'NONE')
+                <div class="rounded-xl border border-purple-200 dark:border-purple-900/50 bg-purple-50/30 dark:bg-purple-900/10 shadow-default mt-9 mb-9 overflow-hidden">
+                    <div class="border-b border-purple-200 dark:border-purple-900/50 py-4 px-10 bg-purple-100/50 dark:bg-purple-900/30 flex justify-between items-center">
+                        <h3 class="font-bold text-purple-800 dark:text-purple-400 uppercase tracking-wider text-sm flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            Refund Workflow
+                        </h3>
+                        <span class="inline-flex rounded-full py-1 px-3 text-xs font-bold uppercase {{ match($reservasi->refund_status) { 'REQUESTED' => 'bg-yellow-100 dark:bg-yellow-900/40 text-yellow-700 dark:text-yellow-400', 'APPROVED' => 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-400', 'PROCESSED' => 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400', default => 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300' } }}">
+                            STATUS: {{ $reservasi->refund_status }}
+                        </span>
+                    </div>
+                    <div class="p-10">
+                        @if($reservasi->refund_status === 'REQUESTED')
+                            <p class="text-sm text-purple-700 dark:text-purple-400 mb-4">Refund ini telah direquest (mungkin akibat Override Pembatalan pada reservasi Lunas). Menunggu persetujuan Manager.</p>
+                            @if(Auth::user()->hasRole(['Manager', 'Owner', 'Super Admin']))
+                                <form action="{{ route('admin.refund.update', $reservasi->id) }}" method="POST" onsubmit="return confirm('Apakah Anda menyetujui refund ini? Keuangan akan diinstruksikan untuk mentransfer uang ke tamu.');">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="refund_status" value="APPROVED">
+                                    <button type="submit" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-lg transition shadow-md">
+                                        Setujui Refund (Approve)
+                                    </button>
+                                </form>
+                            @else
+                                <p class="text-xs italic text-gray-500">Anda tidak memiliki akses untuk menyetujui Refund. Hubungi Manager.</p>
+                            @endif
+                        @elseif($reservasi->refund_status === 'APPROVED')
+                            <p class="text-sm text-purple-700 dark:text-purple-400 mb-4">Refund telah disetujui Manager. Menunggu bagian Keuangan untuk memproses transfer dan menandai selesai.</p>
+                            @if(Auth::user()->hasRole(['Keuangan', 'Super Admin']))
+                                <form action="{{ route('admin.refund.update', $reservasi->id) }}" method="POST" onsubmit="return confirm('Tandai refund telah selesai ditransfer?');">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="refund_status" value="PROCESSED">
+                                    <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg transition shadow-md">
+                                        Tandai Telah Ditransfer (PROCESSED)
+                                    </button>
+                                </form>
+                            @else
+                                <p class="text-xs italic text-gray-500">Menunggu bagian Keuangan memproses uang.</p>
+                            @endif
+                        @elseif($reservasi->refund_status === 'PROCESSED')
+                            <div class="p-4 bg-green-50 dark:bg-green-900/30 text-green-800 dark:text-green-400 rounded-lg border border-green-200 dark:border-green-800 flex items-center gap-3">
+                                <svg class="w-6 h-6 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                <div>
+                                    <p class="font-bold">Refund Selesai</p>
+                                    <p class="text-xs">Dana telah berhasil ditransfer kembali ke tamu oleh bagian Keuangan.</p>
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+                @endif
 
                 <!-- ACTIONS SECTION -->
                 <div class="rounded-xl border border-stroke bg-white shadow-default dark:border-strokedark dark:bg-boxdark">
@@ -192,7 +348,7 @@
                         @endif
 
                         {{-- ADMIN / STAFF VIEW --}}
-                        @if(Auth::user()->hasRole(['Super Admin', 'Admin', 'Resepsionis', 'Keuangan']))
+                        @if(Auth::user()->hasRole(['Super Admin', 'Revenue Manager', 'Front Office', 'Manager', 'Keuangan', 'Owner']))
                             
                             {{-- 1. BUKTI PEMBAYARAN --}}
                             @if($reservasi->pembayaran && $reservasi->pembayaran->bukti_bayar)
@@ -282,7 +438,7 @@
                                             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
                                         </div>
                                         <h4 class="font-bold text-black dark:text-white text-lg mb-1">Upload Bukti Pembayaran</h4>
-                                        <p class="text-sm text-gray-500">Transfer ke <span class="font-bold text-black">BCA 123-456-7890</span><br>a/n Hotel Hebat</p>
+                                        <p class="text-sm text-gray-500 dark:text-bodydark">Transfer ke <span class="font-bold text-black dark:text-white">BCA 123-456-7890</span><br>a/n Hotel Hebat</p>
                                     </div>
                                     
                                     <div class="mb-6">
@@ -331,23 +487,23 @@
 
             function updateStatusBadge(status) {
                 const container = document.getElementById('status-badge-container');
-                let statusClass = 'bg-gray-50 text-gray-700 border-gray-200';
+                let statusClass = 'bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700';
                 
                 switch(status) {
                     case 'DISETUJUI':
-                        statusClass = 'bg-green-50 text-green-700 border-green-200 ring-green-600/20';
+                        statusClass = 'bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-400 border-green-200 dark:border-green-800 ring-green-600/20';
                         break;
                     case 'CHECKIN':
-                        statusClass = 'bg-blue-50 text-blue-700 border-blue-200 ring-blue-600/20';
+                        statusClass = 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-800 ring-blue-600/20';
                         break;
                     case 'CHECKOUT':
-                        statusClass = 'bg-gray-50 text-gray-700 border-gray-200 ring-gray-600/20';
+                        statusClass = 'bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 ring-gray-600/20';
                         break;
                     case 'MENUNGGU_PEMBAYARAN':
-                        statusClass = 'bg-yellow-50 text-yellow-700 border-yellow-200 ring-yellow-600/20';
+                        statusClass = 'bg-yellow-50 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 border-yellow-200 dark:border-yellow-800 ring-yellow-600/20';
                         break;
                     case 'DIBATALKAN':
-                        statusClass = 'bg-red-50 text-red-700 border-red-200 ring-red-600/20';
+                        statusClass = 'bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800 ring-red-600/20';
                         break;
                 }
 

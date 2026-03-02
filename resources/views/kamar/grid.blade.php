@@ -12,11 +12,16 @@
                 <!-- Overlay Gradient -->
                 <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
 
-                <!-- Type Badge -->
-                <div class="absolute top-4 right-4 z-10">
+                <!-- Type Badge & Status -->
+                <div class="absolute top-4 right-4 z-10 flex flex-col items-end gap-2">
                     <span class="bg-primary text-white text-xs font-bold px-3 py-1 rounded-full shadow-md uppercase tracking-wide">
                         {{ $kamar->tipeKamar->nama_tipe }}
                     </span>
+                    @if(in_array($kamar->status_hk, ['DIRTY', 'CLEANING']))
+                    <span class="bg-warning text-white text-xs font-bold px-3 py-1 rounded-full shadow-md uppercase tracking-wide">
+                        Sedang Dalam Pembersihan
+                    </span>
+                    @endif
                 </div>
             </div>
 
